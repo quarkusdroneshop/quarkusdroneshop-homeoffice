@@ -13,6 +13,7 @@ public enum Item {
 
     private final BigDecimal price;
 
+    @JsonCreator
     Item(double price) {
         this.price = BigDecimal.valueOf(price);
     }

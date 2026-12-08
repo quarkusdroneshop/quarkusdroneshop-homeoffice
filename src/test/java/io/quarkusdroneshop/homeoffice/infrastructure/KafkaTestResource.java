@@ -1,7 +1,7 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
-import io.smallrye.reactive.messaging.memory.InMemoryConnector;
+import io.smallrye.reactive.messaging.memory.TestingConnector;
 
 import java.util.Collections;
 import java.util.Map;
@@ -15,6 +15,6 @@ public class KafkaTestResource implements QuarkusTestResourceLifecycleManager {
 
     @Override
     public void stop() {
-        InMemoryConnector.clear();
+        TestingConnector.clear();
     }
 }
