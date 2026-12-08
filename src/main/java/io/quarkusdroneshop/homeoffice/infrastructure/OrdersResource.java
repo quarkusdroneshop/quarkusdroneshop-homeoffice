@@ -302,7 +302,7 @@ public class OrdersResource {
                if (servers.containsKey(lineItem.getPreparedBy())){
                    //logger.debug("servers contains key: {}",lineItem.getPreparedBy());
 
-                   Hashtable items = (Hashtable) servers.get(lineItem.getPreparedBy());
+                   Map<Item, ItemSales> items = servers.get(lineItem.getPreparedBy());
 
                    if (items.containsKey(lineItem.getItem())){
                        //update
@@ -329,16 +329,13 @@ public class OrdersResource {
 
             servers.forEach((key, value)->{
                 String server = (String) key;
-                Hashtable itemSalesHashTable = (Hashtable) servers.get(key);
+                Map<Item, ItemSales> itemSalesMap = value;
 
                 StoreServerSales sales = new StoreServerSales();
                 sales.store = location.name();
                 sales.server = server;
 
-                List<ItemSales> itemSales = new ArrayList<>();
-                itemSalesHashTable.forEach((k, v)->{
-                    itemSales.add((ItemSales) v);
-                });
+                sales.itemSales = new ArrayList<>(itemSalesMap.values());
                 storeServerSalesList.add(sales);
             });
 
@@ -689,40 +686,16 @@ public class OrdersResource {
         return result;
     }
 
+    @Inject
+    DlqService dlqService;
+
     /**
-     * 30分以上経過しても未完了の注文を「要対応注文」として返す。
-     * orderCompletedTimestamp が null かつ orderPlacedTimestamp が threshold より古いものを対象とする。
+     * Kafka DLQ トピック (homeoffice-orders-dlq) の現在の内容 (status=FAILED の注文) を返す。
+     * 30 分以上未完了の注文は DlqService が定期的に DLQ トピックへ publish する。
      */
     @Query
     public List<FailedOrder> failedOrders() {
-        Instant threshold = Instant.now().minus(30, ChronoUnit.MINUTES);
-        List<Order> stuckOrders = Order.find(
-            "orderPlacedTimestamp < :threshold AND orderCompletedTimestamp IS NULL ORDER BY orderPlacedTimestamp ASC",
-            Parameters.with("threshold", threshold)
-        ).list();
-
-        List<FailedOrder> result = new ArrayList<>();
-        for (Order o : stuckOrders) {
-            String itemName = (o.getLineItems() != null && !o.getLineItems().isEmpty())
-                ? o.getLineItems().iterator().next().getItem().name()
-                : "UNKNOWN";
-
-            String name = (o.getCustomerLoyaltyId() != null && !o.getCustomerLoyaltyId().isBlank())
-                ? o.getCustomerLoyaltyId()
-                : o.getOrderId().substring(Math.max(0, o.getOrderId().length() - 8));
-
-            String failedAt = o.getOrderPlacedTimestamp() != null
-                ? o.getOrderPlacedTimestamp().toString() : Instant.now().toString();
-
-            // madeBy がある = 処理中だがタイムアウト、ない = キューで滞留
-            boolean hasWorker = o.getLineItems() != null && !o.getLineItems().isEmpty()
-                && o.getLineItems().iterator().next().getPreparedBy() != null
-                && !o.getLineItems().iterator().next().getPreparedBy().isBlank();
-            String failureReason = hasWorker ? "PROCESSING_TIMEOUT" : "QUEUE_TIMEOUT";
-
-            result.add(new FailedOrder(o.getOrderId(), name, itemName, failureReason, failedAt, 0));
-        }
-        return result;
+        return dlqService.failedOrders();
     }
 
     @Inject
@@ -741,6 +714,7 @@ public class OrdersResource {
             return new RetryResult(false, "注文 " + orderId + " が見つかりません");
         }
         orderRetryEmitter.send(orderId);
+        dlqService.markRetried(orderId);
         return new RetryResult(true, "注文 " + orderId + " をリトライキューに送信しました");
     }
 
@@ -808,8 +782,10 @@ public class OrdersResource {
      * 在庫管理ページはこの REST API 経由で直接操作する。
      */
     private String inventoryApiUrl() {
-        return System.getenv().getOrDefault("INVENTORY_API_URL",
-                "http://inventory-quarkusdroneshop-demo.apps.ocp.659hh.sandbox2372.opentlc.com");
+        // 空文字 (ConfigMap キー未設定のまま焼き込まれた場合) は未設定と同じ扱いにする
+        String v = System.getenv("INVENTORY_API_URL");
+        return (v == null || v.isBlank())
+                ? "http://inventory-quarkusdroneshop-demo.apps.ocp.659hh.sandbox2372.opentlc.com" : v;
     }
 
     /** 在庫管理ページ用: 全品目の現在庫を取得する。 */
