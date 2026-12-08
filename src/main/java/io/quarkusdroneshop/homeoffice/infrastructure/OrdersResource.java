@@ -1,5 +1,6 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
+import tools.jackson.databind.json.JsonMapper;
 import io.quarkus.panache.common.Parameters;
 import io.quarkusdroneshop.homeoffice.domain.*;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.AppSettingsEntity;
@@ -830,13 +831,13 @@ public class OrdersResource {
                 logger.warn("inventoryLevels: inventory service returned HTTP {}", res.statusCode());
                 return Collections.emptyList();
             }
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(res.body());
+            tools.jackson.databind.ObjectMapper mapper = new JsonMapper();
+            tools.jackson.databind.JsonNode root = mapper.readTree(res.body());
             List<io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel> levels = new ArrayList<>();
             if (root.isArray()) {
-                for (com.fasterxml.jackson.databind.JsonNode node : root) {
+                for (tools.jackson.databind.JsonNode node : root) {
                     levels.add(new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
-                        node.path("item").asText(),
+                        node.path("item").asString(),
                         node.path("inStockQuantity").asInt()));
                 }
             }
@@ -879,10 +880,10 @@ public class OrdersResource {
                 return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(
                     false, "inventory service returned HTTP " + res.statusCode(), null);
             }
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            com.fasterxml.jackson.databind.JsonNode node = mapper.readTree(res.body());
+            tools.jackson.databind.ObjectMapper mapper = new JsonMapper();
+            tools.jackson.databind.JsonNode node = mapper.readTree(res.body());
             io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel level = new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
-                node.path("item").asText(), node.path("inStockQuantity").asInt());
+                node.path("item").asString(), node.path("inStockQuantity").asInt());
             String message = quantity == 0
                 ? item + " を欠品にしました"
                 : item + " の在庫を " + quantity + " に更新しました";
