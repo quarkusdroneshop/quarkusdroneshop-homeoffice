@@ -44,6 +44,8 @@ kind: API
 metadata:
   name: quarkusdroneshop-homeoffice-graphql
   description: "homeoffice バックヤード業務 GraphQL API"
+  tags:
+    - graphql
   annotations:
     backstage.io/kubernetes-cluster: c-cluster
     openmetadata/explore-url: "http://openmetadata-openmetadata.apps.cluster-8gdqh.8gdqh.sandbox2204.opentlc.com/service/apiServices/quarkusdroneshop-homeoffice?showDeletedTables=false"
