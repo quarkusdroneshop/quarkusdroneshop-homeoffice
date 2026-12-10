@@ -184,6 +184,23 @@
         </executions>
       </plugin>
 
+      <!-- GraphQL 契約 (schema.graphql) をリポジトリ直下に出力する。api-change-detection がコミット済みの schema.graphql を比較する -->
+      <plugin>
+        <groupId>io.smallrye</groupId>
+        <artifactId>smallrye-graphql-maven-plugin</artifactId>
+        <version>3.0.0</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>generate-schema</goal>
+            </goals>
+            <configuration>
+              <destination>${project.basedir}/schema.graphql</destination>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
       <!-- Compiler -->
       <plugin>
         <artifactId>maven-compiler-plugin</artifactId>

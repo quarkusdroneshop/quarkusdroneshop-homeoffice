@@ -1,0 +1,266 @@
+type AppSettingsResult {
+  clusterDomains: String
+  serviceCluster: String
+}
+
+type AssemblyLeadTime {
+  assemblyLine: String
+  fulfilledAt: BigInteger!
+  item: String
+  itemId: String
+  leadTimeSeconds: BigInteger!
+  orderId: String
+  placedAt: BigInteger!
+}
+
+type Customer360 {
+  customerId: String
+  customerName: String
+  lastLocation: String
+  lastOrderAt: BigInteger!
+  lastOrderId: String
+  loyaltyMemberId: String
+  totalOrders: BigInteger!
+  updatedAt: BigInteger!
+}
+
+type CustomerPurchase {
+  items: [String]
+  location: String
+  orderCount: BigInteger!
+  orderId: String
+  orderedAt: BigInteger!
+  total: Float
+}
+
+type FailedOrder {
+  failedAt: String
+  failureReason: String
+  item: String
+  name: String
+  orderId: String
+  retryCount: Int!
+}
+
+type InventoryLevel {
+  inStockQuantity: Int!
+  item: String
+}
+
+type InventoryTurnover {
+  item: String
+  restockRequestedCount: BigInteger!
+  stockoutCancelledCount: BigInteger!
+  windowEnd: BigInteger!
+  windowStart: BigInteger!
+}
+
+type ItemSales {
+  "ISO-8601"
+  date: DateTime
+  id: BigInteger
+  item: Item!
+  price: Float!
+  revenue: Float!
+  salesTotal: BigInteger!
+  storeServerSales: StoreServerSales
+}
+
+type LineItem {
+  id: String
+  item: Item
+  order: Order
+  preparedBy: String
+  price: BigDecimal
+}
+
+type LiveOrder {
+  createdAt: String
+  item: String
+  madeBy: String
+  name: String
+  orderId: String
+  site: String
+  status: String
+  updatedAt: String
+}
+
+type LocationOrders {
+  location: String
+  orders: [Order]
+}
+
+"Mutation root"
+type Mutation {
+  resetData: ResetResult
+  restockInventoryItem(item: String, quantity: Int!): RestockResult
+  retryOrder(orderId: String): RetryResult
+  saveAppSettings(input: AppSettingsInput): AppSettingsResult
+}
+
+type Order {
+  "ISO-8601"
+  createdTimestamp: DateTime
+  customerLoyaltyId: String
+  externalOrderId: String
+  item: Item
+  lineItems: [LineItem]
+  location: String
+  loyaltyMemberId: String
+  "ISO-8601"
+  orderCompletedTimestamp: DateTime
+  orderId: String
+  "ISO-8601"
+  orderPlacedTimestamp: DateTime
+  orderSource: OrderSource
+  total: BigDecimal
+}
+
+type ProductItemSales {
+  id: BigInteger
+  item: Item
+  name: String
+  preparedBy: String
+  productSales: ProductSales
+  revenue: BigDecimal
+  "ISO-8601"
+  saleDate: DateTime
+  salesTotal: BigDecimal
+}
+
+type ProductSales {
+  "ISO-8601"
+  createdTimestamp: DateTime
+  id: BigInteger
+  item: Item
+  productItemSales: [ProductItemSales]
+}
+
+type Qdca10LineItem {
+  id: BigInteger
+  item: Item
+  name: String
+  price: Float
+  storeServerSales: StoreServerSales
+}
+
+type Qdca10proLineItem {
+  id: BigInteger
+  item: Item
+  name: String
+  price: Float
+  storeServerSales: StoreServerSales
+}
+
+"Query root"
+type Query {
+  appSettings: AppSettingsResult
+  averageOrderUpTime(endDate: String, startDate: String): Int!
+  customer360(masked: Boolean = true): [Customer360]
+  customerPurchases(customerId: String): [CustomerPurchase]
+  failedOrders: [FailedOrder]
+  inventoryTurnover: [InventoryTurnover]
+  itemSales: [ItemSales]
+  itemSalesTotalsByDate(endDate: String, startDate: String): [ItemSales]
+  itemSalesTrendsByDate(endDate: String, startDate: String): [ProductSales]
+  liveOrders: [LiveOrder]
+  ordersByLocation: [LocationOrders]
+  ordersForLocation(location: String): [Order]
+  productSalesByDate(endDate: String, startDate: String): [ProductSales]
+  qdca10LeadTimes: [AssemblyLeadTime]
+  qdca10proLeadTimes: [AssemblyLeadTime]
+  salesTrends5m: [SalesTrend]
+  salesTrendsDaily: [SalesTrend]
+  serviceHealthChecks(inputs: [ServiceHealthInput]): [ServiceHealth]
+  serviceMetrics(inputs: [ServiceHealthInput]): [ServiceMetricsResult]
+  stockoutRisk: [StockoutRisk]
+  storeServerSales: [StoreServerSales]
+  storeServerSalesByDate(endDate: String, startDate: String): [StoreServerSales]
+  warehouseInventoryLevels: [InventoryLevel]
+}
+
+type ResetResult {
+  message: String
+  success: Boolean!
+}
+
+type RestockResult {
+  level: InventoryLevel
+  message: String
+  success: Boolean!
+}
+
+type RetryResult {
+  message: String
+  success: Boolean!
+}
+
+type SalesTrend {
+  assemblyLine: String
+  item: String
+  location: String
+  orderCount: BigInteger!
+  revenue: Float!
+  windowEnd: BigInteger!
+  windowStart: BigInteger!
+}
+
+type ServiceHealth {
+  detail: String
+  name: String
+  status: String
+}
+
+type ServiceMetricsResult {
+  cpuUsage: Float!
+  error: String
+  heapMaxBytes: BigInteger!
+  heapUsedBytes: BigInteger!
+  liveThreads: Int!
+  name: String
+  nonHeapUsedBytes: BigInteger!
+  uptimeSeconds: Float!
+}
+
+type StockoutRisk {
+  atRisk: Boolean!
+  item: String
+  lastStockoutEventAt: BigInteger!
+}
+
+type StoreServerSales {
+  Qdca10LineItems: [Qdca10LineItem]
+  Qdca10proLineItems: [Qdca10proLineItem]
+  id: BigInteger
+  itemSales: [ItemSales]
+  server: String
+  store: String
+}
+
+enum Item {
+  QDC_A101
+  QDC_A102
+  QDC_A103
+  QDC_A104_AC
+  QDC_A104_AT
+  QDC_A105_Pro01
+  QDC_A105_Pro02
+  QDC_A105_Pro03
+  QDC_A105_Pro04
+}
+
+enum OrderSource {
+  COUNTER
+  PARTNER
+  WEB
+}
+
+input AppSettingsInput {
+  clusterDomains: String
+  serviceCluster: String
+}
+
+input ServiceHealthInput {
+  name: String
+  url: String
+}

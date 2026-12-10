@@ -1,6 +1,7 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
 import io.quarkusdroneshop.homeoffice.viewmodels.AssemblyLeadTime;
+import io.quarkusdroneshop.homeoffice.viewmodels.Customer360;
 import io.quarkusdroneshop.homeoffice.viewmodels.SalesTrend;
 import io.quarkusdroneshop.homeoffice.viewmodels.StockoutRisk;
 import org.apache.avro.generic.GenericRecord;
@@ -66,6 +67,33 @@ public class AnalyticsKafkaService {
         } catch (Exception e) {
             LOGGER.warn("Failed to convert InventoryTurnover record: {}", record, e);
         }
+    }
+
+    @Incoming("customer-360")
+    public void onCustomer360(final GenericRecord record) {
+        if (record == null) return;
+        try {
+            Object name = record.get("customerName");
+            if (name == null) return;
+            analyticsService.applyCustomer360(new Customer360(
+                name.toString(),
+                str(record.get("loyaltyMemberId")),
+                str(record.get("lastLocation")),
+                str(record.get("lastOrderId")),
+                num(record.get("lastOrderAt")),
+                num(record.get("totalOrders")),
+                num(record.get("updatedAt"))));
+        } catch (Exception e) {
+            LOGGER.warn("Failed to convert Customer360 record: {}", record, e);
+        }
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : o.toString();
+    }
+
+    private static long num(Object o) {
+        return o instanceof Number ? ((Number) o).longValue() : 0L;
     }
 
     @Incoming("stockout-risk")

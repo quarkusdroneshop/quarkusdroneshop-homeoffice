@@ -1,6 +1,7 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
 import io.quarkusdroneshop.homeoffice.viewmodels.AssemblyLeadTime;
+import io.quarkusdroneshop.homeoffice.viewmodels.Customer360;
 import io.quarkusdroneshop.homeoffice.viewmodels.InventoryTurnover;
 import io.quarkusdroneshop.homeoffice.viewmodels.SalesTrend;
 import io.quarkusdroneshop.homeoffice.viewmodels.StockoutRisk;
@@ -39,6 +40,9 @@ public class AnalyticsService {
     private final Map<String, InventoryTurnover> inventoryTurnover = new ConcurrentHashMap<>();
 
     private final Map<String, StockoutRisk> stockoutRisk = new ConcurrentHashMap<>();
+
+    // Customer 360 は customerName ごとの最新プロファイル (upsert-kafka) なので、キーで上書きして保持する。
+    private final Map<String, Customer360> customer360 = new ConcurrentHashMap<>();
 
     private static void addBounded(Deque<?> deque, Object item) {
         synchronized (deque) {
@@ -88,6 +92,35 @@ public class AnalyticsService {
 
     public void applyStockoutRisk(StockoutRisk risk) {
         stockoutRisk.put(risk.item, risk);
+    }
+
+    private final Map<String, java.util.concurrent.ConcurrentHashMap<String, io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase>> purchaseHistory = new ConcurrentHashMap<>();
+
+    /** customer-360 の更新 1 件 = 注文 1 件。lastOrderId で重複排除して履歴に積む。 */
+    public void applyCustomer360(Customer360 profile) {
+        customer360.put(profile.customerName, profile);
+        if (profile.lastOrderId != null) {
+            purchaseHistory.computeIfAbsent(profile.customerId, k -> new ConcurrentHashMap<>())
+                .put(profile.lastOrderId, new io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase(
+                    profile.lastOrderId, profile.lastOrderAt, profile.lastLocation, profile.totalOrders));
+        }
+    }
+
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> getPurchases(String customerId) {
+        var m = purchaseHistory.get(customerId);
+        if (m == null) return List.of();
+        return m.values().stream().sorted((a, b) -> Long.compare(b.orderedAt, a.orderedAt)).collect(Collectors.toList());
+    }
+
+    public void removeCustomer360(String customerName) {
+        customer360.remove(customerName);
+    }
+
+    /** 最終注文が新しい順。 */
+    public List<Customer360> getCustomer360() {
+        return customer360.values().stream()
+            .sorted((a, b) -> Long.compare(b.lastOrderAt, a.lastOrderAt))
+            .collect(Collectors.toList());
     }
 
     public List<SalesTrend> getSalesTrends5m() {

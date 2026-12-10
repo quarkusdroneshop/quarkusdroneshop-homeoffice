@@ -943,4 +943,38 @@ public class OrdersResource {
     public List<io.quarkusdroneshop.homeoffice.viewmodels.StockoutRisk> stockoutRisk() {
         return analyticsService.getStockoutRisk();
     }
+
+    /**
+     * Customer 360 データプロダクト (dataproduct-customer-360) の顧客プロファイル一覧。
+     * 個人情報を含むため既定ではマスク (氏名・会員ID を一部伏せる)。masked=false で全項目を返す。
+     */
+    @Query
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.Customer360> customer360(
+            @org.eclipse.microprofile.graphql.DefaultValue("true") @org.eclipse.microprofile.graphql.Name("masked") boolean masked) {
+        List<io.quarkusdroneshop.homeoffice.viewmodels.Customer360> all = analyticsService.getCustomer360();
+        return masked
+            ? all.stream().map(io.quarkusdroneshop.homeoffice.viewmodels.Customer360::masked).collect(java.util.stream.Collectors.toList())
+            : all;
+    }
+
+    /** 顧客 (customerId = Customer360.customerId) の購入履歴。注文DBに明細があれば品目・金額を付ける。 */
+    @Query
+    @Transactional
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> customerPurchases(
+            @org.eclipse.microprofile.graphql.Name("customerId") String customerId) {
+        List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> list = analyticsService.getPurchases(customerId);
+        for (var p : list) {
+            try {
+                Order o = Order.findById(p.orderId);
+                if (o != null && o.getLineItems() != null) {
+                    p.items = o.getLineItems().stream().map(li -> li.getItem().name()).collect(java.util.stream.Collectors.toList());
+                    p.total = o.getLineItems().stream().map(li -> li.getPrice()).filter(java.util.Objects::nonNull)
+                        .mapToDouble(java.math.BigDecimal::doubleValue).sum();
+                }
+            } catch (Exception e) {
+                logger.debug("order lookup failed for {}", p.orderId, e);
+            }
+        }
+        return list;
+    }
 }
