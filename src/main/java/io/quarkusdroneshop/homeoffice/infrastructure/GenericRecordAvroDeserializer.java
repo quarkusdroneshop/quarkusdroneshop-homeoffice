@@ -13,6 +13,8 @@ import org.apache.kafka.common.serialization.Deserializer;
  */
 public class GenericRecordAvroDeserializer implements Deserializer<GenericRecord> {
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(GenericRecordAvroDeserializer.class);
+
     private final AvroKafkaDeserializer<GenericRecord> avroDeserializer = new AvroKafkaDeserializer<>();
 
     @Override
@@ -25,7 +27,15 @@ public class GenericRecordAvroDeserializer implements Deserializer<GenericRecord
         if (data == null) {
             return null;
         }
-        return avroDeserializer.deserialize(topic, new RecordHeaders(), data);
+        try {
+            return avroDeserializer.deserialize(topic, new RecordHeaders(), data);
+        } catch (RuntimeException e) {
+            // 読めないレコード (スキーマ不一致・壊れたデータ・古い形式) 1 件でチャンネル全体を
+            // 異常にすると、/q/health/ready が 503 になりロールアウトも失敗する。
+            // 警告を残して null (= @Incoming 側で無視) として読み飛ばす。
+            LOGGER.warn("Skipping undeserializable record on topic {} ({} bytes): {}", topic, data.length, e.toString());
+            return null;
+        }
     }
 
     @Override
