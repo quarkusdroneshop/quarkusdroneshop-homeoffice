@@ -12,11 +12,11 @@ metadata:
     github.com/project-slug: quarkusdroneshop/quarkusdroneshop-homeoffice
     backstage.io/kubernetes-id: quarkusdroneshop-homeoffice
     backstage.io/kubernetes-cluster: c-cluster
-    backstage.io/kubernetes-label-selector: app.kubernetes.io/instance=quarkusdroneshop-homeoffice
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/instance in (homeoffice-backend,quarkusdroneshop-homeofficebackend)
     argocd/app-selector: app.kubernetes.io/instance=quarkusdroneshop-homeoffice
     tekton.dev/cicd: "true"
     tekton.dev/type: pipeline
-    tektonci.io/pipeline: build-and-push-quarkusdroneshop-homeoffice
+    tektonci.io/pipeline: build-and-push-quarkusdroneshop-homeofficebackend
     tektonci.io/pipelineNamespace: quarkusdroneshop-cicd
     janus-idp.io/tekton: "true"
     rhdh.redhat.com/tekton-enabled: "true"
