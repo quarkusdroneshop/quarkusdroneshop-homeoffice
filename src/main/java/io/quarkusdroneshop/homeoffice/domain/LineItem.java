@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.UUID;
 
@@ -89,7 +90,9 @@ public class LineItem extends PanacheEntityBase {
         if (preparedBy != null ? !preparedBy.equals(lineItem.preparedBy) : lineItem.preparedBy != null) {
             return false;
         }
-        return order != null ? order.equals(lineItem.order) : lineItem.order == null;
+        // Order.equals は lineItems を比べ、lineItems の要素は LineItem.equals を呼ぶため、
+        // order 全体を比べると相互再帰 (StackOverflowError) になる。注文は、注文 ID だけで比べる
+        return Objects.equals(orderIdOf(order), orderIdOf(lineItem.order));
     }
 
     @Override
@@ -97,8 +100,13 @@ public class LineItem extends PanacheEntityBase {
         int result = item != null ? item.hashCode() : 0;
         result = 31 * result + (price != null ? price.hashCode() : 0);
         result = 31 * result + (preparedBy != null ? preparedBy.hashCode() : 0);
-        result = 31 * result + (order != null ? order.hashCode() : 0);
+        // order.hashCode() は lineItems.hashCode() を呼ぶので、使わない (相互再帰になる)
+        result = 31 * result + Objects.hashCode(orderIdOf(order));
         return result;
+    }
+
+    private static String orderIdOf(Order o) {
+        return o != null ? o.orderId : null;
     }
 
     public Item getItem() {

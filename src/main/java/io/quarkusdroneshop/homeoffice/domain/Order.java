@@ -92,7 +92,7 @@ public class Order extends PanacheEntityBase {
     public String toString() {
         return new StringJoiner(", ", Order.class.getSimpleName() + "[", "]")
                 .add("order_Id='" + orderId + "'")
-                .add("lineItems=" + lineItems.stream())
+                .add("lineItems=" + lineItems)
                 .add("total=" + total)
                 .add("orderSource=" + orderSource)
                 .add("location='" + location + "'")
