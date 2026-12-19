@@ -16,6 +16,10 @@ public class AppSettingsResult {
         this.serviceCluster = serviceCluster;
     }
 
-    public String getClusterDomains() { return clusterDomains; }
-    public String getServiceCluster() { return serviceCluster; }
+    public String getClusterDomains() {
+        return clusterDomains;
+    }
+    public String getServiceCluster() {
+        return serviceCluster;
+    }
 }

@@ -3,12 +3,9 @@ package io.quarkusdroneshop.homeoffice.infrastructure;
 import io.quarkusdroneshop.homeoffice.domain.Item;
 import io.quarkusdroneshop.homeoffice.domain.LineItem;
 import io.quarkusdroneshop.homeoffice.domain.Order;
-import io.quarkusdroneshop.homeoffice.domain.OrderSource;
-import io.quarkusdroneshop.homeoffice.domain.view.LineItemSalesReport;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.LineItemRecord;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.OrderRecord;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.StoreLocation;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.ItemSales;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.AverageOrderUpTime;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.StoreServerSales;
 import io.quarkusdroneshop.homeoffice.viewmodels.ProductItemSales;
@@ -24,7 +21,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,7 +35,8 @@ public class OrderService {
     }
 
     public List<Order> allOrdersByLocation(final StoreLocation storeLocation) {
-        return Order.find("location = :location", new HashMap<String, Object>(){{ put("location", storeLocation); }}).list();
+        return Order.find("location = :location", new HashMap<String, Object>() {{ put("location",
+                storeLocation); }}).list();
     }
 
     @Transactional
@@ -51,7 +48,7 @@ public class OrderService {
         Order order = Order.find("orderId", orderId).firstResult();
         boolean existenceOrder = (order != null);
 
-        if (existenceOrder == true) {
+        if (existenceOrder) {
             order.orderCompletedTimestamp = Instant.now();
             order.persist();
 

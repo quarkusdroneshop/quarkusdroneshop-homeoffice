@@ -29,12 +29,28 @@ public class LiveOrder {
         this.updatedAt = updatedAt;
     }
 
-    public String getOrderId()   { return orderId; }
-    public String getName()      { return name; }
-    public String getItem()      { return item; }
-    public String getStatus()    { return status; }
-    public String getMadeBy()    { return madeBy; }
-    public String getSite()      { return site; }
-    public String getCreatedAt() { return createdAt; }
-    public String getUpdatedAt() { return updatedAt; }
+    public String getOrderId()   {
+        return orderId;
+    }
+    public String getName()      {
+        return name;
+    }
+    public String getItem()      {
+        return item;
+    }
+    public String getStatus()    {
+        return status;
+    }
+    public String getMadeBy()    {
+        return madeBy;
+    }
+    public String getSite()      {
+        return site;
+    }
+    public String getCreatedAt() {
+        return createdAt;
+    }
+    public String getUpdatedAt() {
+        return updatedAt;
+    }
 }

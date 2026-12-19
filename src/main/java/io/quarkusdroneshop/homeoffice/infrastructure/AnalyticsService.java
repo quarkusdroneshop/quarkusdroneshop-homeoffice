@@ -82,7 +82,8 @@ public class AnalyticsService {
         String key = item + "|" + windowStart;
         inventoryTurnover.compute(key, (k, existing) -> {
             if (existing == null) {
-                return new InventoryTurnover(item, windowStart, windowEnd, restockRequestedDelta, stockoutCancelledDelta);
+                return new InventoryTurnover(item, windowStart, windowEnd, restockRequestedDelta,
+                        stockoutCancelledDelta);
             }
             existing.restockRequestedCount += restockRequestedDelta;
             existing.stockoutCancelledCount += stockoutCancelledDelta;
@@ -94,7 +95,8 @@ public class AnalyticsService {
         stockoutRisk.put(risk.item, risk);
     }
 
-    private final Map<String, java.util.concurrent.ConcurrentHashMap<String, io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase>> purchaseHistory = new ConcurrentHashMap<>();
+    private final Map<String, java.util.concurrent.ConcurrentHashMap<String,
+            io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase>> purchaseHistory = new ConcurrentHashMap<>();
 
     /** customer-360 の更新 1 件 = 注文 1 件。lastOrderId で重複排除して履歴に積む。 */
     public void applyCustomer360(Customer360 profile) {
@@ -108,8 +110,11 @@ public class AnalyticsService {
 
     public List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> getPurchases(String customerId) {
         var m = purchaseHistory.get(customerId);
-        if (m == null) return List.of();
-        return m.values().stream().sorted((a, b) -> Long.compare(b.orderedAt, a.orderedAt)).collect(Collectors.toList());
+        if (m == null) {
+            return List.of();
+        }
+        return m.values().stream().sorted((a, b) -> Long.compare(b.orderedAt,
+                a.orderedAt)).collect(Collectors.toList());
     }
 
     public void removeCustomer360(String customerName) {

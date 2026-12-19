@@ -9,8 +9,16 @@ public class AppSettingsInput {
     public String clusterDomains;
     public String serviceCluster;
 
-    public String getClusterDomains() { return clusterDomains; }
-    public String getServiceCluster() { return serviceCluster; }
-    public void setClusterDomains(String v) { this.clusterDomains = v; }
-    public void setServiceCluster(String v) { this.serviceCluster = v; }
+    public String getClusterDomains() {
+        return clusterDomains;
+    }
+    public String getServiceCluster() {
+        return serviceCluster;
+    }
+    public void setClusterDomains(String v) {
+        this.clusterDomains = v;
+    }
+    public void setServiceCluster(String v) {
+        this.serviceCluster = v;
+    }
 }

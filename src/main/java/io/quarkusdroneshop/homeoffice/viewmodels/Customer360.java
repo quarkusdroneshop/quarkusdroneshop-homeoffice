@@ -41,9 +41,12 @@ public class Customer360 {
 
     public static String idOf(String name) {
         try {
-            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest((name == null ? "" : name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest((name == null ? "" : name)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < 8; i++) sb.append(String.format("%02x", h[i]));
+            for (int i = 0; i < 8; i++) {
+                sb.append(String.format("%02x", h[i]));
+            }
             return sb.toString();
         } catch (Exception e) {
             throw new IllegalStateException(e);

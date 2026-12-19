@@ -2,14 +2,22 @@ package io.quarkusdroneshop.homeoffice.infrastructure;
 
 import tools.jackson.databind.json.JsonMapper;
 import io.quarkus.panache.common.Parameters;
-import io.quarkusdroneshop.homeoffice.domain.*;
+import io.quarkusdroneshop.homeoffice.domain.Item;
+import io.quarkusdroneshop.homeoffice.domain.LineItem;
+import io.quarkusdroneshop.homeoffice.domain.Order;
+import io.quarkusdroneshop.homeoffice.domain.Store;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.AppSettingsEntity;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.Qdca10LineItem;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.Qdca10proLineItem;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.StoreServerSales;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.ItemSales;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.AverageOrderUpTime;
-import io.quarkusdroneshop.homeoffice.viewmodels.*;
+import io.quarkusdroneshop.homeoffice.viewmodels.AppSettingsInput;
+import io.quarkusdroneshop.homeoffice.viewmodels.AppSettingsResult;
+import io.quarkusdroneshop.homeoffice.viewmodels.FailedOrder;
+import io.quarkusdroneshop.homeoffice.viewmodels.LocationOrders;
+import io.quarkusdroneshop.homeoffice.viewmodels.ProductItemSales;
+import io.quarkusdroneshop.homeoffice.viewmodels.ProductSales;
 import org.eclipse.microprofile.graphql.GraphQLApi;
 import org.eclipse.microprofile.graphql.Mutation;
 import org.eclipse.microprofile.graphql.Query;
@@ -19,19 +27,25 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import jakarta.inject.Inject;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.transaction.Transactional;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.*;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -78,7 +92,7 @@ public class OrdersResource {
     }
 
     @Query
-    public List<ItemSales> getItemSales(){
+    public List<ItemSales> getItemSales() {
         List<ItemSales> sales = new ArrayList<>();
 
         for (Item item : Item.values()) {
@@ -179,7 +193,9 @@ public class OrdersResource {
                     .collect(Collectors.toList());
     
                 long soldItems = lineItemsForDay.size();
-                if (soldItems == 0) continue;
+                if (soldItems == 0) {
+                    continue;
+                }
     
                 // 既存のレコードがある場合は更新、なければ作成
                 ProductItemSales itemSales =
@@ -236,7 +252,7 @@ public class OrdersResource {
      * 直接集計していたが、dataproduct 由来のデータへ統一した。
      */
     @Query
-    public List<ItemSales> getItemSalesTotalsByDate(String startDate, String endDate){
+    public List<ItemSales> getItemSalesTotalsByDate(String startDate, String endDate) {
         Instant start = Instant.parse(startDate + "T00:00:00Z");
         Instant end = Instant.parse(endDate + "T00:00:00Z").plus(1, ChronoUnit.DAYS);
         long startMillis = start.toEpochMilli();
@@ -248,7 +264,9 @@ public class OrdersResource {
         }
 
         for (io.quarkusdroneshop.homeoffice.viewmodels.SalesTrend trend : analyticsService.getSalesTrendsDaily()) {
-            if (trend.windowStart < startMillis || trend.windowStart >= endMillis) continue;
+            if (trend.windowStart < startMillis || trend.windowStart >= endMillis) {
+                continue;
+            }
             Item item;
             try {
                 item = Item.valueOf(trend.item);
@@ -279,8 +297,9 @@ public class OrdersResource {
     }
      */
     @Query
-    public List<StoreServerSales> getStoreServerSales(){
-        //I have to come document this - a lot of Hashtable work to get a count of unique items sold by servers by location
+    public List<StoreServerSales> getStoreServerSales() {
+        // I have to come document this - a lot of Hashtable work to get a count of
+        // unique items sold by servers by location
         List<StoreServerSales> storeServerSalesList = new ArrayList<>();
 
         for (Store location : Store.values()) {
@@ -292,32 +311,32 @@ public class OrdersResource {
             //this is so much easier using LINQ with entity framework in C#
             List<LineItem> locationLineItems = new ArrayList<>();
             List<Order> orders = Order.list("location", location.name());
-            for( Order order : orders){
+            for ( Order order : orders) {
                 locationLineItems.addAll(order.getLineItems());
             }
 
             //logger.debug("Location: {} : lineItems {}", location.name(), locationLineItems.size() );
 
-            for (LineItem lineItem : locationLineItems){
-               if (servers.containsKey(lineItem.getPreparedBy())){
+            for (LineItem lineItem : locationLineItems) {
+               if (servers.containsKey(lineItem.getPreparedBy())) {
                    //logger.debug("servers contains key: {}",lineItem.getPreparedBy());
 
                    Map<Item, ItemSales> items = servers.get(lineItem.getPreparedBy());
 
-                   if (items.containsKey(lineItem.getItem())){
+                   if (items.containsKey(lineItem.getItem())) {
                        //update
                        ItemSales itemSales = (ItemSales) items.get(lineItem.getItem());
                        itemSales.salesTotal  = itemSales.salesTotal + 1;
                        itemSales.revenue = itemSales.revenue + lineItem.getPrice().doubleValue();
                        items.put(lineItem.getItem(), itemSales);
-                   }else{
+                   }  else  {
                        //new
                        ItemSales itemSales = new ItemSales(lineItem.getItem(), 1, lineItem.getPrice().doubleValue());
                        items.put(lineItem.getItem(), itemSales);
                    }
-                   servers.put(lineItem.getPreparedBy(),items);
+                   servers.put(lineItem.getPreparedBy(), items);
 
-               }else{
+               }  else  {
                    Map<Item, ItemSales> items = new HashMap<>();
                    ItemSales itemSales = new ItemSales(lineItem.getItem(), 1, lineItem.getPrice().doubleValue());
                    items.put(lineItem.getItem(), itemSales);
@@ -327,7 +346,7 @@ public class OrdersResource {
                }
             }
 
-            servers.forEach((key, value)->{
+            servers.forEach((key, value) ->  {
                 String server = (String) key;
                 Map<Item, ItemSales> itemSalesMap = value;
 
@@ -375,8 +394,12 @@ public class OrdersResource {
         Map<String, Map<Item, ItemSales>> byStoreServer = new HashMap<>();
 
         for (io.quarkusdroneshop.homeoffice.viewmodels.SalesTrend trend : analyticsService.getSalesTrendsDaily()) {
-            if (trend.windowStart < startMillis || trend.windowStart >= endMillis) continue;
-            if (trend.location == null || trend.assemblyLine == null) continue;
+            if (trend.windowStart < startMillis || trend.windowStart >= endMillis) {
+                continue;
+            }
+            if (trend.location == null || trend.assemblyLine == null) {
+                continue;
+            }
 
             Item item;
             try {
@@ -419,7 +442,7 @@ public class OrdersResource {
      */
     @Transactional
     @Query
-    public int getAverageOrderUpTime(String startDate, String endDate){
+    public int getAverageOrderUpTime(String startDate, String endDate) {
         logger.info("### averageOrderUpTime resolver called ###");
 
         Instant now = Instant.now();
@@ -439,10 +462,14 @@ public class OrdersResource {
         int validCount = 0;
 
         for (io.quarkusdroneshop.homeoffice.viewmodels.AssemblyLeadTime leadTime : leadTimes) {
-            if (leadTime.placedAt < startMillis || leadTime.placedAt >= endMillis) continue;
+            if (leadTime.placedAt < startMillis || leadTime.placedAt >= endMillis) {
+                continue;
+            }
 
             double millis = leadTime.leadTimeSeconds * 1000.0;
-            if (millis < 1.0) continue;
+            if (millis < 1.0) {
+                continue;
+            }
 
             totalMillis += millis;
             validCount++;
@@ -504,7 +531,8 @@ public class OrdersResource {
             services.put("QDCA10",     System.getenv().getOrDefault("HEALTH_URL_QDCA10",    ""));
             services.put("QDCA10Pro",  System.getenv().getOrDefault("HEALTH_URL_QDCA10PRO", ""));
             services.put("Inventory",  System.getenv().getOrDefault("HEALTH_URL_INVENTORY", ""));
-            services.put("Homeoffice", System.getenv().getOrDefault("HEALTH_URL_HOMEOFFICE", "http://localhost:8080/q/health"));
+            services.put("Homeoffice", System.getenv().getOrDefault("HEALTH_URL_HOMEOFFICE",
+                    "http://localhost:8080/q/health"));
         }
 
         HttpClient http = HttpClient.newBuilder()
@@ -517,7 +545,8 @@ public class OrdersResource {
             String name = entry.getKey();
             String url  = entry.getValue();
             if (url == null || url.isBlank()) {
-                results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceHealth(name, "UNKNOWN", "URL not configured"));
+                results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceHealth(name, "UNKNOWN",
+                        "URL not configured"));
                 continue;
             }
             try {
@@ -534,7 +563,8 @@ public class OrdersResource {
                 results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceHealth(name, status, body));
             } catch (Exception e) {
                 logger.warn("Health check failed for {}: {}", name, e.getMessage());
-                results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceHealth(name, "UNKNOWN", e.getMessage()));
+                results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceHealth(name, "UNKNOWN",
+                        e.getMessage()));
             }
         }
         return results;
@@ -564,7 +594,8 @@ public class OrdersResource {
             String name = entry.getKey();
             String url  = entry.getValue();
             if (url == null || url.isBlank()) {
-                results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult(name, "URL not configured"));
+                results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult(name,
+                        "URL not configured"));
                 continue;
             }
             try {
@@ -575,7 +606,8 @@ public class OrdersResource {
                     .build();
                 HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
                 if (res.statusCode() != 200) {
-                    results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult(name, "HTTP " + res.statusCode()));
+                    results.add(new io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult(name,
+                            "HTTP " + res.statusCode()));
                     continue;
                 }
                 results.add(parsePrometheusMetrics(name, res.body()));
@@ -587,7 +619,8 @@ public class OrdersResource {
         return results;
     }
 
-    private io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult parsePrometheusMetrics(String name, String body) {
+    private io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult parsePrometheusMetrics(String name,
+            String body) {
         double cpuUsage = 0;
         long heapUsed = 0;
         long heapMax = 0;
@@ -596,7 +629,9 @@ public class OrdersResource {
         double uptime = 0;
 
         for (String line : body.split("\n")) {
-            if (line.startsWith("#")) continue;
+            if (line.startsWith("#")) {
+                continue;
+            }
             try {
                 if (line.startsWith("system_cpu_usage ")) {
                     cpuUsage = Double.parseDouble(line.split(" ")[1]);
@@ -606,15 +641,18 @@ public class OrdersResource {
                     nonHeapUsed += (long) Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1));
                 } else if (line.startsWith("jvm_memory_max_bytes{") && line.contains("area=\"heap\"")) {
                     double v = Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1));
-                    if (v > 0) heapMax += (long) v;
+                    if (v > 0) {
+                        heapMax += (long) v;
+                    }
                 } else if (line.startsWith("jvm_threads_live_threads ")) {
                     liveThreads = (int) Double.parseDouble(line.split(" ")[1]);
                 } else if (line.startsWith("process_uptime_seconds ")) {
                     uptime = Double.parseDouble(line.split(" ")[1]);
                 }
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {  }
         }
-        return new io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult(name, cpuUsage, heapUsed, heapMax, nonHeapUsed, liveThreads, uptime);
+        return new io.quarkusdroneshop.homeoffice.viewmodels.ServiceMetricsResult(name, cpuUsage, heapUsed, heapMax,
+                nonHeapUsed, liveThreads, uptime);
     }
 
     /** クラスタ設定をDBから取得 */
@@ -629,8 +667,12 @@ public class OrdersResource {
     @Transactional
     public AppSettingsResult saveAppSettings(AppSettingsInput input) {
         AppSettingsEntity e = AppSettingsEntity.load();
-        if (input.clusterDomains != null) e.clusterDomains = input.clusterDomains;
-        if (input.serviceCluster != null) e.serviceCluster = input.serviceCluster;
+        if (input.clusterDomains != null) {
+            e.clusterDomains = input.clusterDomains;
+        }
+        if (input.serviceCluster != null) {
+            e.serviceCluster = input.serviceCluster;
+        }
         e.persist();
         return new AppSettingsResult(e.clusterDomains, e.serviceCluster);
     }
@@ -726,8 +768,12 @@ public class OrdersResource {
             this.success = success;
             this.message = message;
         }
-        public boolean isSuccess() { return success; }
-        public String getMessage()  { return message; }
+        public boolean isSuccess() {
+            return success;
+        }
+        public String getMessage()  {
+            return message;
+        }
     }
 
     /**
@@ -752,8 +798,8 @@ public class OrdersResource {
             long avgOrderUpTime  = AverageOrderUpTime.deleteAll();
 
             String summary = String.format(
-                "orders=%d, lineItems=%d, itemSales=%d, storeServerSales=%d, " +
-                "productSales=%d, productItemSales=%d, avgOrderUpTime=%d",
+                "orders=%d, lineItems=%d, itemSales=%d, storeServerSales=%d, "
+                + "productSales=%d, productItemSales=%d, avgOrderUpTime=%d",
                 orders, lineItems, itemSales, storeServerSales,
                 productSales, productItemSales, avgOrderUpTime);
             logger.info("resetData complete: {}", summary);
@@ -772,8 +818,12 @@ public class OrdersResource {
             this.success = success;
             this.message = message;
         }
-        public boolean isSuccess() { return success; }
-        public String getMessage()  { return message; }
+        public boolean isSuccess() {
+            return success;
+        }
+        public String getMessage()  {
+            return message;
+        }
     }
 
     /**
@@ -852,13 +902,15 @@ public class OrdersResource {
                 .build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() != 200) {
-                logger.warn("restockInventoryItem: inventory service returned HTTP {}: {}", res.statusCode(), res.body());
+                logger.warn("restockInventoryItem: inventory service returned HTTP {}: {}", res.statusCode(),
+                        res.body());
                 return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(
                     false, "inventory service returned HTTP " + res.statusCode(), null);
             }
             tools.jackson.databind.ObjectMapper mapper = new JsonMapper();
             tools.jackson.databind.JsonNode node = mapper.readTree(res.body());
-            io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel level = new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
+            io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel level =
+                    new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
                 node.path("item").asString(), node.path("inStockQuantity").asInt());
             String message = quantity == 0
                 ? item + " を欠品にしました"
@@ -950,10 +1002,12 @@ public class OrdersResource {
      */
     @Query
     public List<io.quarkusdroneshop.homeoffice.viewmodels.Customer360> customer360(
-            @org.eclipse.microprofile.graphql.DefaultValue("true") @org.eclipse.microprofile.graphql.Name("masked") boolean masked) {
+            @org.eclipse.microprofile.graphql.DefaultValue("true")
+            @org.eclipse.microprofile.graphql.Name("masked") boolean masked) {
         List<io.quarkusdroneshop.homeoffice.viewmodels.Customer360> all = analyticsService.getCustomer360();
         return masked
-            ? all.stream().map(io.quarkusdroneshop.homeoffice.viewmodels.Customer360::masked).collect(java.util.stream.Collectors.toList())
+            ? all.stream().map(io.quarkusdroneshop.homeoffice.viewmodels.Customer360::masked)
+                    .collect(java.util.stream.Collectors.toList())
             : all;
     }
 
@@ -962,12 +1016,14 @@ public class OrdersResource {
     @Transactional
     public List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> customerPurchases(
             @org.eclipse.microprofile.graphql.Name("customerId") String customerId) {
-        List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> list = analyticsService.getPurchases(customerId);
+        List<io.quarkusdroneshop.homeoffice.viewmodels.CustomerPurchase> list =
+                analyticsService.getPurchases(customerId);
         for (var p : list) {
             try {
                 Order o = Order.findById(p.orderId);
                 if (o != null && o.getLineItems() != null) {
-                    p.items = o.getLineItems().stream().map(li -> li.getItem().name()).collect(java.util.stream.Collectors.toList());
+                    p.items = o.getLineItems().stream().map(li -> li.getItem().name())
+                            .collect(java.util.stream.Collectors.toList());
                     p.total = o.getLineItems().stream().map(li -> li.getPrice()).filter(java.util.Objects::nonNull)
                         .mapToDouble(java.math.BigDecimal::doubleValue).sum();
                 }

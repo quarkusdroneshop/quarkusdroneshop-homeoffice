@@ -26,7 +26,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.*;
+import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.LOYALTY_MEMBER_PURCHASE;
+import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.ORDERS_UPDATED;
+import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.ORDER_RETRY_IN;
+import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.QDCA10PRO_RETRY_OUT;
+import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.QDCA10_RETRY_OUT;
 
 @ApplicationScoped
 public class KafkaService {
@@ -61,7 +65,9 @@ public class KafkaService {
     }
 
     private static Schema unwrapNullable(Schema schema) {
-        if (schema.getType() != Schema.Type.UNION) return schema;
+        if (schema.getType() != Schema.Type.UNION) {
+            return schema;
+        }
         return schema.getTypes().stream()
             .filter(s -> s.getType() != Schema.Type.NULL)
             .findFirst()

@@ -30,40 +30,55 @@ public class AnalyticsKafkaService {
 
     @Incoming("sales-trends-5m")
     public void onSalesTrend5m(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         SalesTrend trend = toSalesTrend(record);
-        if (trend != null) analyticsService.addSalesTrend5m(trend);
+        if (trend != null) {
+            analyticsService.addSalesTrend5m(trend);
+        }
     }
 
     @Incoming("sales-trends-daily")
     public void onSalesTrendDaily(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         SalesTrend trend = toSalesTrend(record);
-        if (trend != null) analyticsService.addSalesTrendDaily(trend);
+        if (trend != null) {
+            analyticsService.addSalesTrendDaily(trend);
+        }
     }
 
     @Incoming("lead-time-qdca10")
     public void onQdca10LeadTime(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         analyticsService.addQdca10LeadTime(toLeadTime(record));
     }
 
     @Incoming("lead-time-qdca10pro")
     public void onQdca10proLeadTime(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         analyticsService.addQdca10proLeadTime(toLeadTime(record));
     }
 
     @Incoming("inventory-turnover")
     public void onInventoryTurnover(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         try {
             String item = record.get("item").toString();
             long windowStart = (Long) record.get("windowStart");
             long windowEnd = (Long) record.get("windowEnd");
             long restockRequestedCount = (Long) record.get("restockRequestedCount");
             long stockoutCancelledCount = (Long) record.get("stockoutCancelledCount");
-            analyticsService.applyInventoryTurnover(item, windowStart, windowEnd, restockRequestedCount, stockoutCancelledCount);
+            analyticsService.applyInventoryTurnover(item, windowStart, windowEnd, restockRequestedCount,
+                    stockoutCancelledCount);
         } catch (Exception e) {
             LOGGER.warn("Failed to convert InventoryTurnover record: {}", record, e);
         }
@@ -71,10 +86,14 @@ public class AnalyticsKafkaService {
 
     @Incoming("customer-360")
     public void onCustomer360(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         try {
             Object name = record.get("customerName");
-            if (name == null) return;
+            if (name == null) {
+                return;
+            }
             analyticsService.applyCustomer360(new Customer360(
                 name.toString(),
                 str(record.get("loyaltyMemberId")),
@@ -98,7 +117,9 @@ public class AnalyticsKafkaService {
 
     @Incoming("stockout-risk")
     public void onStockoutRisk(final GenericRecord record) {
-        if (record == null) return;
+        if (record == null) {
+            return;
+        }
         try {
             String item = record.get("item").toString();
             boolean atRisk = (Boolean) record.get("atRisk");

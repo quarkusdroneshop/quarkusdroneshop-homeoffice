@@ -16,7 +16,13 @@ public class ServiceHealth {
         this.detail = detail;
     }
 
-    public String getName()   { return name; }
-    public String getStatus() { return status; }
-    public String getDetail() { return detail; }
+    public String getName()   {
+        return name;
+    }
+    public String getStatus() {
+        return status;
+    }
+    public String getDetail() {
+        return detail;
+    }
 }

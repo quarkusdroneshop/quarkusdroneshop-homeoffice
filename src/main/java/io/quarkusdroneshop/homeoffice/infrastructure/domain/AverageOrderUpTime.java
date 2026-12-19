@@ -5,24 +5,19 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.OrderRecord;
-import io.quarkusdroneshop.homeoffice.HomeOfficeInitializer;
 import io.quarkusdroneshop.homeoffice.domain.Order;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import java.time.Instant;
 import java.time.Duration;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @Entity
-@Table(name="averageorderuptime")
+@Table(name = "averageorderuptime")
 public class AverageOrderUpTime extends PanacheEntityBase {
 
     @Id
@@ -46,7 +41,8 @@ public class AverageOrderUpTime extends PanacheEntityBase {
         }
     
         long newUpTimeSeconds = Duration.between(placed, completed).getSeconds();
-        AverageOrderUpTime current = AverageOrderUpTime.find("FROM AverageOrderUpTime ORDER BY calculatedAt DESC").firstResult();
+        AverageOrderUpTime current = AverageOrderUpTime.find("FROM AverageOrderUpTime ORDER BY calculatedAt DESC")
+                .firstResult();
 
         if (current == null) {
             current = new AverageOrderUpTime();

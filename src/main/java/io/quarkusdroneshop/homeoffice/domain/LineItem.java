@@ -1,22 +1,21 @@
 package io.quarkusdroneshop.homeoffice.domain;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
-import jakarta.json.bind.annotation.JsonbTransient;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Objects;
 import java.util.StringJoiner;
-import java.util.Iterator;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name="lineItems")
+@Table(name = "lineItems")
 public class LineItem extends PanacheEntityBase {
 
     // @GeneratedValue(strategy = GenerationType.UUID) は、id に事前に値を設定していても
@@ -72,14 +71,24 @@ public class LineItem extends PanacheEntityBase {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
 
         LineItem lineItem = (LineItem) o;
 
-        if (item != lineItem.item) return false;
-        if (price != null ? !price.equals(lineItem.price) : lineItem.price != null) return false;
-        if (preparedBy != null ? !preparedBy.equals(lineItem.preparedBy) : lineItem.preparedBy != null) return false;
+        if (item != lineItem.item) {
+            return false;
+        }
+        if (price != null ? !price.equals(lineItem.price) : lineItem.price != null) {
+            return false;
+        }
+        if (preparedBy != null ? !preparedBy.equals(lineItem.preparedBy) : lineItem.preparedBy != null) {
+            return false;
+        }
         return order != null ? order.equals(lineItem.order) : lineItem.order == null;
     }
 

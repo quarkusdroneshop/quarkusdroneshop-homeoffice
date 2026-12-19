@@ -5,14 +5,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
-import io.quarkusdroneshop.homeoffice.domain.Item;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.LineItemRecord;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.OrderRecord;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.Qdca10LineItem;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.Qdca10proLineItem;
 
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
@@ -33,10 +31,10 @@ public class StoreServerSales extends PanacheEntityBase {
     public String server;
 
     @OneToMany(mappedBy = "storeServerSales", cascade = CascadeType.ALL, orphanRemoval = true)
-    public List<Qdca10LineItem> Qdca10LineItems = new ArrayList<>();
+    public List<Qdca10LineItem> qdca10LineItems = new ArrayList<>();
 
     @OneToMany(mappedBy = "storeServerSales", cascade = CascadeType.ALL, orphanRemoval = true)
-    public List<Qdca10proLineItem> Qdca10proLineItems = new ArrayList<>();
+    public List<Qdca10proLineItem> qdca10proLineItems = new ArrayList<>();
 
     @OneToMany(mappedBy = "storeServerSales", cascade = CascadeType.ALL, orphanRemoval = true)
     public List<ItemSales> itemSales = new ArrayList<>();
@@ -47,16 +45,16 @@ public class StoreServerSales extends PanacheEntityBase {
 
         if (orderRecord.getQdca10LineItems() != null) {
             for (LineItemRecord lineItem : orderRecord.getQdca10LineItems()) {
-                storeServerSales.Qdca10LineItems.add(toQdca10LineItem(lineItem, storeServerSales));
+                storeServerSales.qdca10LineItems.add(toQdca10LineItem(lineItem, storeServerSales));
                 storeServerSales.server = "qdca10";
-                storeServerSales.itemSales.add(toItemSales(lineItem,storeServerSales));
+                storeServerSales.itemSales.add(toItemSales(lineItem, storeServerSales));
             }
         }
         if (orderRecord.getQdca10proLineItems() != null) {
             for (LineItemRecord lineItem : orderRecord.getQdca10proLineItems()) {
-                storeServerSales.Qdca10proLineItems.add(toQdca10proLineItem(lineItem, storeServerSales));
+                storeServerSales.qdca10proLineItems.add(toQdca10proLineItem(lineItem, storeServerSales));
                 storeServerSales.server = "qdca10pro";
-                storeServerSales.itemSales.add(toItemSales(lineItem,storeServerSales));
+                storeServerSales.itemSales.add(toItemSales(lineItem, storeServerSales));
             }
         }
         storeServerSales.persist();
@@ -71,7 +69,8 @@ public class StoreServerSales extends PanacheEntityBase {
         return item;
     }
 
-    public static Qdca10proLineItem toQdca10proLineItem(LineItemRecord lineItemRecord, StoreServerSales storeServerSales) {
+    public static Qdca10proLineItem toQdca10proLineItem(LineItemRecord lineItemRecord,
+            StoreServerSales storeServerSales) {
         Qdca10proLineItem item = new Qdca10proLineItem();
         item.setItem(lineItemRecord.getItem());
         item.setName(lineItemRecord.getName());

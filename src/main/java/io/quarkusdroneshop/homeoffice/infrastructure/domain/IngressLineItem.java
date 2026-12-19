@@ -30,13 +30,21 @@ public class IngressLineItem {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
 
         IngressLineItem that = (IngressLineItem) o;
 
-        if (item != that.item) return false;
-        if (name != null ? !name.equals(that.name) : that.name != null) return false;
+        if (item != that.item) {
+            return false;
+        }
+        if (name != null ? !name.equals(that.name) : that.name != null) {
+            return false;
+        }
         return order != null ? order.equals(that.order) : that.order == null;
     }
 

@@ -24,10 +24,22 @@ public class FailedOrder {
         this.retryCount    = retryCount;
     }
 
-    public String getOrderId()       { return orderId; }
-    public String getName()          { return name; }
-    public String getItem()          { return item; }
-    public String getFailureReason() { return failureReason; }
-    public String getFailedAt()      { return failedAt; }
-    public int    getRetryCount()    { return retryCount; }
+    public String getOrderId()       {
+        return orderId;
+    }
+    public String getName()          {
+        return name;
+    }
+    public String getItem()          {
+        return item;
+    }
+    public String getFailureReason() {
+        return failureReason;
+    }
+    public String getFailedAt()      {
+        return failedAt;
+    }
+    public int    getRetryCount()    {
+        return retryCount;
+    }
 }

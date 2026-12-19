@@ -36,16 +36,20 @@ public class StoreLocation extends PanacheEntityBase {
 
     @Override
     public String toString() {
-        return "StoreLocationEntity{" +
-                "location='" + location + '\'' +
-                ", id=" + id +
-                '}';
+        return "StoreLocationEntity{"
+                + "location='" + location + '\''
+                + ", id=" + id
+                + '}';
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         StoreLocation that = (StoreLocation) o;
         return Objects.equals(location, that.location);
     }

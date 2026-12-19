@@ -3,12 +3,10 @@ package io.quarkusdroneshop.homeoffice.infrastructure.domain;
 import jakarta.persistence.GeneratedValue;
 import io.quarkusdroneshop.homeoffice.domain.Item;
 import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
-import java.math.BigDecimal;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import java.util.Objects;
 
 @Entity
 public class Qdca10proLineItem extends PanacheEntityBase {

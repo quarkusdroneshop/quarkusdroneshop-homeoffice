@@ -6,17 +6,18 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import io.quarkusdroneshop.homeoffice.domain.Item;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.OrderRecord;
-import io.quarkusdroneshop.homeoffice.domain.Order;
 
 import jakarta.validation.constraints.NotNull;
-import jakarta.persistence.*;
-import java.math.BigDecimal;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.Date;
 
 @Entity
-@Table(name="itemsales")
+@Table(name = "itemsales")
 public class ItemSales extends PanacheEntityBase {
 
     @Id
@@ -45,7 +46,7 @@ public class ItemSales extends PanacheEntityBase {
 
     public ItemSales() {}
 
-    public ItemSales(Item item, long salesTotal, double revenue){
+    public ItemSales(Item item, long salesTotal, double revenue) {
         this.item = item;
         this.salesTotal = salesTotal;
         this.revenue = revenue;

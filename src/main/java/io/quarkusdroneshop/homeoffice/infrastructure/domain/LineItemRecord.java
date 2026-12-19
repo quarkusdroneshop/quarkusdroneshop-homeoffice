@@ -12,17 +12,37 @@ public class LineItemRecord {
 
     public LineItemRecord() {}
 
-    public Item getItem() { return item; }
-    public double getPrice() { return price; }
-    public String getName() { return name; } // ← 追加
-    public String getId() { return id; }
-    public String getPreparedBy() { return preparedBy; }
+    public Item getItem() {
+        return item;
+    }
+    public double getPrice() {
+        return price;
+    }
+    public String getName() {
+        return name;
+    }
+    public String getId() {
+        return id;
+    }
+    public String getPreparedBy() {
+        return preparedBy;
+    }
 
-    public void setItem(Item item) { this.item = item; }
-    public void setPrice(double price) { this.price = price; }
-    public void setName(String name) { this.name = name; } // ← 追加
-    public void setPreparedBy(String preparedBy) { this.preparedBy = preparedBy; }
-    public void setId(String id) { this.id = id; }
+    public void setItem(Item item) {
+        this.item = item;
+    }
+    public void setPrice(double price) {
+        this.price = price;
+    }
+    public void setName(String name) {
+        this.name = name;
+    }
+    public void setPreparedBy(String preparedBy) {
+        this.preparedBy = preparedBy;
+    }
+    public void setId(String id) {
+        this.id = id;
+    }
 
     @Override
     public String toString() {

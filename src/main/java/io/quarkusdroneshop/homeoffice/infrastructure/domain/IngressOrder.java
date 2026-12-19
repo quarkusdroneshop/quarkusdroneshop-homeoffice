@@ -16,8 +16,8 @@ public class IngressOrder {
     private final String loyaltyMemberId;
     private final Instant timestamp;
     private final EventType eventType;
-    private final List<IngressLineItem> Qdca10LineItems;
-    private final List<IngressLineItem> Qdca10proLineItems;
+    private final List<IngressLineItem> qdca10LineItems;
+    private final List<IngressLineItem> qdca10proLineItems;
 
     @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
     public IngressOrder(
@@ -27,16 +27,16 @@ public class IngressOrder {
             @JsonProperty("loyaltyMemberId") String loyaltyMemberId,
             @JsonProperty("timestamp") Instant timestamp,
             @JsonProperty("eventType") EventType eventType,
-            @JsonProperty("qdca10LineItems") List<IngressLineItem> Qdca10LineItems,
-            @JsonProperty("qdca10proLineItems") List<IngressLineItem> Qdca10proLineItems) {
+            @JsonProperty("qdca10LineItems") List<IngressLineItem> qdca10LineItems,
+            @JsonProperty("qdca10proLineItems") List<IngressLineItem> qdca10proLineItems) {
         this.orderId = orderId;
         this.orderSource = orderSource;
         this.location = location;
         this.loyaltyMemberId = loyaltyMemberId;
         this.timestamp = timestamp;
         this.eventType = eventType;
-        this.Qdca10LineItems = Qdca10LineItems;
-        this.Qdca10proLineItems = Qdca10proLineItems;
+        this.qdca10LineItems = qdca10LineItems;
+        this.qdca10proLineItems = qdca10proLineItems;
     }
 
     public String getOrderId() {
@@ -64,10 +64,10 @@ public class IngressOrder {
     }
 
     public Optional<List<IngressLineItem>> getQdca10LineItems() {
-        return Optional.ofNullable(Qdca10LineItems);
+        return Optional.ofNullable(qdca10LineItems);
     }
 
-    public Optional<List<IngressLineItem>> getKitßchenLineItems() {
-        return Optional.ofNullable(Qdca10proLineItems);
+    public Optional<List<IngressLineItem>> getQdca10proLineItems() {
+        return Optional.ofNullable(qdca10proLineItems);
     }
 }

@@ -30,7 +30,8 @@ public class ClusterDomainInitializer {
                 ? MAPPER.createObjectNode()
                 : (ObjectNode) MAPPER.readTree(e.clusterDomains);
             boolean changed = false;
-            String[][] map = { {"a-cluster", "CLUSTER_DOMAIN_A"}, {"b-cluster", "CLUSTER_DOMAIN_B"}, {"c-cluster", "CLUSTER_DOMAIN_C"} };
+            String[][] map = { {"a-cluster", "CLUSTER_DOMAIN_A"}, {"b-cluster", "CLUSTER_DOMAIN_B"}, {"c-cluster",
+                    "CLUSTER_DOMAIN_C"} };
             for (String[] m : map) {
                 String v = System.getenv(m[1]);
                 if (v != null && !v.isBlank() && !v.equals(node.path(m[0]).asText(""))) {

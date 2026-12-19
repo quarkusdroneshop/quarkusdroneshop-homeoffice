@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public class OrderUpMessageAvroDeserializer implements Deserializer<OrderUpMessage> {
 
-    private static final Logger logger = LoggerFactory.getLogger(OrderUpMessageAvroDeserializer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderUpMessageAvroDeserializer.class);
 
     private final AvroKafkaDeserializer<GenericRecord> avroDeserializer = new AvroKafkaDeserializer<>();
 
@@ -67,7 +67,7 @@ public class OrderUpMessageAvroDeserializer implements Deserializer<OrderUpMessa
             message.madeBy = asString(madeByField);
             return message;
         } catch (Exception e) {
-            logger.warn("Failed to deserialize OrderUpMessage record", e);
+            LOGGER.warn("Failed to deserialize OrderUpMessage record", e);
             return null;
         }
     }

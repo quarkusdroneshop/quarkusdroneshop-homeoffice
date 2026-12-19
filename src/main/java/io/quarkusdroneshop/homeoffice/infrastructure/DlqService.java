@@ -24,7 +24,14 @@ import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
 
 /**
  * 実際の Kafka DLQ トピック (homeoffice-orders-dlq) を使う要対応注文の管理。
@@ -63,7 +70,9 @@ public class DlqService {
 
     @PreDestroy
     void close() {
-        if (producer != null) producer.close(Duration.ofSeconds(2));
+        if (producer != null) {
+            producer.close(Duration.ofSeconds(2));
+        }
     }
 
     /** DLQ レコード (orderId ごとの最新状態)。 */
@@ -93,7 +102,9 @@ public class DlqService {
         p.put(ConsumerConfig.REQUEST_TIMEOUT_MS_CONFIG, "8000");
         try (KafkaConsumer<String, String> c = new KafkaConsumer<>(p)) {
             List<PartitionInfo> infos = c.partitionsFor(DLQ_TOPIC, Duration.ofSeconds(5));
-            if (infos == null || infos.isEmpty()) return latest;   // トピック未作成 = DLQ は空
+            if (infos == null || infos.isEmpty()) {
+                return latest;   // トピック未作成 = DLQ は空
+            }
             List<TopicPartition> tps = new ArrayList<>();
             infos.forEach(i -> tps.add(new TopicPartition(i.topic(), i.partition())));
             c.assign(tps);
@@ -102,9 +113,13 @@ public class DlqService {
             long deadline = System.currentTimeMillis() + 8000;
             while (System.currentTimeMillis() < deadline) {
                 boolean done = tps.stream().allMatch(tp -> c.position(tp) >= ends.getOrDefault(tp, 0L));
-                if (done) break;
+                if (done) {
+                    break;
+                }
                 for (ConsumerRecord<String, String> r : c.poll(Duration.ofMillis(500))) {
-                    if (r.key() == null || r.value() == null) continue;
+                    if (r.key() == null || r.value() == null) {
+                        continue;
+                    }
                     try {
                         latest.put(r.key(), MAPPER.readValue(r.value(), Entry.class));
                     } catch (Exception ex) {
@@ -155,7 +170,9 @@ public class DlqService {
                 stuckIds.add(o.getOrderId());
                 Entry cur = latest.get(o.getOrderId());
                 // 既に FAILED で登録済み、または Retry 後にまだ猶予内 (placedTimestamp が更新される) は何もしない
-                if (cur != null && "FAILED".equals(cur.status)) continue;
+                if (cur != null && "FAILED".equals(cur.status)) {
+                    continue;
+                }
                 Entry e = new Entry();
                 e.orderId = o.getOrderId();
                 e.name = (o.getCustomerLoyaltyId() != null && !o.getCustomerLoyaltyId().isBlank())
@@ -175,7 +192,9 @@ public class DlqService {
 
             // DLQ 上は FAILED だが、実際には注文が完了した/存在しない → RESOLVED
             for (Entry cur : latest.values()) {
-                if (!"FAILED".equals(cur.status) || stuckIds.contains(cur.orderId)) continue;
+                if (!"FAILED".equals(cur.status) || stuckIds.contains(cur.orderId)) {
+                    continue;
+                }
                 cur.status = "RESOLVED";
                 publish(cur);
             }

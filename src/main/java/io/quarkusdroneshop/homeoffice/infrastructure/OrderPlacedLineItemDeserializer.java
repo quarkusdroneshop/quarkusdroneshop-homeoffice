@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public class OrderPlacedLineItemDeserializer implements Deserializer<OrderPlacedLineItem> {
 
-    private static final Logger logger = LoggerFactory.getLogger(OrderPlacedLineItemDeserializer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderPlacedLineItemDeserializer.class);
 
     private final AvroKafkaDeserializer<GenericRecord> avroDeserializer = new AvroKafkaDeserializer<>();
 
@@ -63,7 +63,7 @@ public class OrderPlacedLineItemDeserializer implements Deserializer<OrderPlaced
             return new OrderPlacedLineItem(orderId, orderSource, location, loyaltyMemberId,
                     itemId, item, name, price, assemblyLine);
         } catch (Exception e) {
-            logger.warn("Failed to deserialize OrderPlacedLineItem record", e);
+            LOGGER.warn("Failed to deserialize OrderPlacedLineItem record", e);
             return null;
         }
     }
