@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homeoffice-backend
+  labels:
+    app: homeoffice-backend
+    app.kubernetes.io/name: homeoffice-backend
+    app.kubernetes.io/instance: quarkusdroneshop-homeoffice-backend
+    app.kubernetes.io/part-of: quarkusdroneshop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homeoffice-backend
+  template:
+    metadata:
+      labels:
+        app: homeoffice-backend
+        app.kubernetes.io/name: homeoffice-backend
+        app.kubernetes.io/instance: quarkusdroneshop-homeoffice-backend
+        app.kubernetes.io/part-of: quarkusdroneshop
+    spec:
+      containers:
+        - name: homeoffice-backend
+          # イメージは、Pipeline が ArgoCD の Application (kustomize.images) で、digest に差し替える
+          image: image-registry.openshift-image-registry.svc:5000/quarkusdroneshop-demo/homeoffice-backend:latest
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+            - containerPort: 8443
+              protocol: TCP
+          env:
+            - name: JAVA_OPTS_APPEND
+              value: "-Dquarkus.profile=prod"
+            - name: POSTGRESQL_JDBC_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: PGSQL_URL, optional: true } }
+            - name: POSTGRESQL_USER
+              valueFrom: { secretKeyRef: { name: droneshopdb-pguser-droneshopadmin, key: user } }
+            - name: POSTGRESQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: droneshopdb-pguser-droneshopadmin, key: password } }
+            - name: KAFKA_BOOTSTRAP_URLS
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: KAFKA_BOOTSTRAP_URLS, optional: true } }
+            - name: QUARKUS_LOG_LEVEL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: QUARKUS_LOG_LEVEL, optional: true } }
+            - name: QUARKUSDRONESHOP_LOG_LEVEL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: QUARKUSDRONESHOP_LOG_LEVEL, optional: true } }
+            - name: STORE_LOCATIONS
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: STORE_ID, optional: true } }
+            - name: QUARKUS_HIBERNATE_ORM_DATABASE_GENERATION
+              value: update
+            - name: HEALTH_URL_WEB
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_WEB, optional: true } }
+            - name: HEALTH_URL_COUNTER
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_COUNTER, optional: true } }
+            - name: HEALTH_URL_QDCA10
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_QDCA10, optional: true } }
+            - name: HEALTH_URL_QDCA10PRO
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_QDCA10PRO, optional: true } }
+            - name: HEALTH_URL_INVENTORY
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_INVENTORY, optional: true } }
+            - name: HEALTH_URL_HOMEOFFICE
+              value: http://homeoffice-backend:8080/q/health
+            - name: INVENTORY_API_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: INVENTORY_API_URL, optional: true } }
+            - name: ASITE_APICURIO_REGISTRY_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: ASITE_APICURIO_REGISTRY_URL, optional: true } }
+            - name: BSITE_APICURIO_REGISTRY_URL
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: BSITE_APICURIO_REGISTRY_URL, optional: true } }
+          livenessProbe:
+            httpGet: { path: /q/health/live, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /q/health/ready, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 10

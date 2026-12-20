@@ -1,0 +1,60 @@
+# テスト専用の homeoffice-backend-candidate。Pipeline が起動し、DAST・E2E を実行して、終わったら消す (ArgoCD の管理外)
+#
+# homeoffice-backend は、本番の Kafka から 11 のトピックを読み、3 つのトピックに書き (再処理の要求)、本番の DB (droneshop スキーマ) を使う。
+# candidate をそのままつなぐと、実際のデータを二重に処理し、本番の DB と、下流 (dataproduct-order-events) に、誤った結果を書く。
+# そのため、次のように、本番から切り離す。
+#   1. Kafka を読まない (11 の受信を無効にする。-D で渡す)
+#   2. 書き込み先を、使い捨てのトピックに変える (受信を止めているので、通常は何も書かれない。念のため)
+#   3. DB は、専用スキーマ (droneshop_candidate_homeoffice) を、毎回、作り直す (drop-and-create)。接続先の URL は、Pipeline が渡す
+#   4. Flyway を止める。V3 と V4 が、本番の droneshop スキーマを、名前を指定して書き換えるため
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+nameSuffix: -candidate
+labels:
+  - pairs:
+      app: homeoffice-backend-candidate
+    includeSelectors: true
+    includeTemplates: true
+patches:
+  - target: { kind: Deployment, name: homeoffice-backend }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/name
+        value: homeoffice-backend-candidate
+      - op: replace
+        path: /metadata/labels/app.kubernetes.io~1instance
+        value: quarkusdroneshop-homeoffice-backend-candidate
+      - op: replace
+        path: /spec/template/metadata/labels/app.kubernetes.io~1instance
+        value: quarkusdroneshop-homeoffice-backend-candidate
+      # ── 本番から切り離す ──
+      # Kafka と、プロファイル付きの設定は、環境変数ではなく、-D (システムプロパティ) で渡す
+      # (ハイフンを含む名前は、環境変数では、別の設定として読まれる)
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: >-
+          -Dquarkus.profile=prod
+          -Dmp.messaging.incoming.orders-created.enabled=false
+          -Dmp.messaging.incoming.orders-updated.enabled=false
+          -Dmp.messaging.incoming.sales-trends-5m.enabled=false
+          -Dmp.messaging.incoming.sales-trends-daily.enabled=false
+          -Dmp.messaging.incoming.lead-time-qdca10.enabled=false
+          -Dmp.messaging.incoming.lead-time-qdca10pro.enabled=false
+          -Dmp.messaging.incoming.inventory-turnover.enabled=false
+          -Dmp.messaging.incoming.stockout-risk.enabled=false
+          -Dmp.messaging.incoming.customer-360.enabled=false
+          -Dmp.messaging.incoming.loyalty-member-purchase.enabled=false
+          -Dmp.messaging.incoming.order-retry-in.enabled=false
+          -Dmp.messaging.outgoing.order-retry-out.topic=order-retry-out-candidate
+          -Dmp.messaging.outgoing.qdca10-retry-out.topic=qdca10-retry-out-candidate
+          -Dmp.messaging.outgoing.qdca10pro-retry-out.topic=qdca10pro-retry-out-candidate
+          -D%prod.quarkus.flyway.migrate-at-start=false
+          -D%prod.quarkus.hibernate-orm.database.default-schema=droneshop_candidate_homeoffice
+          -D%prod.quarkus.hibernate-orm.schema-management.strategy=drop-and-create
+  - target: { kind: Route, name: homeoffice-backend }
+    patch: |-
+      - op: replace
+        path: /spec/to/name
+        value: homeoffice-backend-candidate
