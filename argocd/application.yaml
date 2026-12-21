@@ -12,7 +12,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/quarkusdroneshop/quarkusdroneshop-homeoffice-backend.git
+    repoURL: https://github.com/quarkusdroneshop/quarkusdroneshop-homeoffice.git
     targetRevision: main
     path: deploy/base
   destination:
