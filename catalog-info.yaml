@@ -13,7 +13,8 @@ metadata:
     backstage.io/kubernetes-id: quarkusdroneshop-homeoffice
     backstage.io/kubernetes-cluster: c-cluster
     backstage.io/kubernetes-label-selector: app.kubernetes.io/instance in (homeoffice-backend,quarkusdroneshop-homeofficebackend)
-    argocd/app-selector: app.kubernetes.io/instance=quarkusdroneshop-homeoffice
+    argocd/app-name: quarkusdroneshop-homeoffice-backend
+    argocd/instance-name: c-cluster
     tekton.dev/cicd: "true"
     tekton.dev/type: pipeline
     tektonci.io/pipeline: build-and-push-quarkusdroneshop-homeofficebackend
