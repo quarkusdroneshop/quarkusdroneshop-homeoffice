@@ -3,7 +3,7 @@
 Quarkus ベースの GraphQL API サービス。複数店舗の売上・注文データを集計し、ホームオフィスダッシュボード UI (`homeoffice-ui`) に提供します。
 
 - **バージョン**: 2.0.4
-- **Quarkus**: 3.33.2
+- **Quarkus**: 4.0.1
 - **主要ライブラリ**: SmallRye GraphQL, Hibernate ORM Panache, JDBC PostgreSQL, SmallRye Reactive Messaging (Kafka), Flyway
 
 ## アーキテクチャ
@@ -12,8 +12,7 @@ Quarkus ベースの GraphQL API サービス。複数店舗の売上・注文�
 homeoffice-ui
     │  (GraphQL over HTTPS)
     ▼
-homeoffice-backend  ──Kafka consumer──▶  shop-asite.orders-in
-                                    ──Kafka consumer──▶  shop-bsite.orders-up
+homeoffice-backend  ──Kafka consumer──▶  データプロダクトの出力トピック (下表)
                                     ──Kafka consumer──▶  shop-asite.loyalty-updates
                     ──PostgreSQL──▶  droneshopdb (schema: droneshop)
 ```
@@ -40,9 +39,20 @@ GraphQL UI: `/q/graphql-ui` (always-include=true)
 
 | チャネル | トピック | 方向 |
 |---|---|---|
-| orders-created | `shop-asite.orders-in` | 受信 |
-| orders-updated | `shop-bsite.orders-up` | 受信 |
-| loyalty-member-purchase | `shop-asite.loyalty-updates` | 受信 |
+他ドメインのトピックを直接読まず、データプロダクトの出力トピックを読む。
+
+| チャネル | トピック | 方向 | 由来 |
+|---|---|---|---|
+| orders-created / orders-updated | `shop-asite.dataproduct-order-events` | 受信 | OrderEvents (`ORDER_PLACED` ほか。明細単位なので `OrderAssemblyAggregator` が注文にまとめる) |
+| sales-trends-5m / sales-trends-daily | `dataproduct-sales-trends-5m` / `dataproduct-sales-trends-daily` | 受信 | Real-time Sales Trends |
+| lead-time-qdca10 / lead-time-qdca10pro | `dataproduct-assembly-lead-time-qdca10` / `…-qdca10pro` | 受信 | Assembly Lead Time |
+| inventory-turnover | `shop-asite.inventory_turnover` | 受信 | Inventory Analytics |
+| stockout-risk | `shop-asite.dataproduct-stockout-risk` | 受信 | Inventory Analytics |
+| customer-360 | `shop-bsite.dataproduct-customer-360` | 受信 | Customer 360 |
+| loyalty-member-purchase | `shop-asite.loyalty-updates` | 受信 | Web (ロイヤルティ) |
+| order-retry-out / order-retry-in | `homeoffice-orders-retry` | 送信 / 受信 | 自サービスのリトライ用 |
+
+正は `src/main/resources/application.properties`。
 
 ## CORS 設定
 
