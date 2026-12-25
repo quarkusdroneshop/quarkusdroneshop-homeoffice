@@ -23,6 +23,7 @@ import io.quarkusdroneshop.homeoffice.viewmodels.ProductItemSales;
 import io.quarkusdroneshop.homeoffice.viewmodels.ProductSales;
 import org.eclipse.microprofile.graphql.GraphQLApi;
 import org.eclipse.microprofile.graphql.Mutation;
+import org.eclipse.microprofile.graphql.Name;
 import org.eclipse.microprofile.graphql.Query;
 import org.eclipse.microprofile.reactive.messaging.Channel;
 import org.eclipse.microprofile.reactive.messaging.Emitter;
@@ -682,12 +683,13 @@ public class OrdersResource {
     }
 
     /**
-     * 直近 4 時間の注文をライブボード用に返す。
+     * 直近の注文を返す。時間を指定しなければ 4 時間 (ライブボード用)。ダッシュボードの推移は 24 時間を指定する (上限 24)。
      * status は orderCompletedTimestamp / lineItem.preparedBy から推定する。
      */
     @Query
-    public List<io.quarkusdroneshop.homeoffice.viewmodels.LiveOrder> liveOrders() {
-        Instant since = Instant.now().minus(4, ChronoUnit.HOURS);
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.LiveOrder> liveOrders(@Name("hours") Integer hours) {
+        int range = hours == null ? 4 : Math.max(1, Math.min(24, hours));
+        Instant since = Instant.now().minus(range, ChronoUnit.HOURS);
         List<Order> orders = Order.find(
             "orderPlacedTimestamp >= :since ORDER BY orderPlacedTimestamp DESC",
             Parameters.with("since", since)

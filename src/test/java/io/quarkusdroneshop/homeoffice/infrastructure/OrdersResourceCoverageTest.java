@@ -242,7 +242,7 @@ class OrdersResourceCoverageTest {
         persistOrder("TOKYO", Item.QDC_A102, "kei", now, null, null);
         persistOrder("TOKYO", Item.QDC_A103, "", now, null, null);
         persistOrder("TOKYO", Item.QDC_A101, "kei", now.minus(10, ChronoUnit.HOURS), null, null);
-        List<LiveOrder> live = resource.liveOrders();
+        List<LiveOrder> live = resource.liveOrders(null);
         assertTrue(live.stream().anyMatch(o -> "FULFILLED".equals(o.status)));
         assertTrue(live.stream().anyMatch(o -> "IN_PROGRESS".equals(o.status)));
         assertTrue(live.stream().anyMatch(o -> "IN_QUEUE".equals(o.status)));
