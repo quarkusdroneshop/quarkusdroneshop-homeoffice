@@ -29,6 +29,10 @@
       "default": null
     },
     { "name": "sourceDomain", "type": ["null", "string"], "default": null },
-    { "name": "sourceTopic", "type": ["null", "string"], "default": null }
+    { "name": "sourceTopic", "type": ["null", "string"], "default": null },
+    {"name": "promisedDueAt", "type": ["null", "long"], "doc": "受注時に画面で答えた納期 (エポックミリ秒)", "default": null},
+    {"name": "deliveryOption", "type": ["null", "string"], "default": null},
+    {"name": "catalogVersion", "type": ["null", "long"], "default": null},
+    {"name": "partIds", "type": ["null", {"type": "array", "items": "string"}], "doc": "明細で選んだオプション部品", "default": null}
   ]
 }
