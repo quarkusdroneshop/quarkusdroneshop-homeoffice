@@ -1,5 +1,8 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
+import tools.jackson.core.JacksonException;
+import org.eclipse.microprofile.graphql.GraphQLException;
+import java.io.IOException;
 import tools.jackson.databind.json.JsonMapper;
 import io.quarkus.panache.common.Parameters;
 import io.quarkusdroneshop.homeoffice.domain.Item;
@@ -922,6 +925,81 @@ public class OrdersResource {
             return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(
                 false, "inventory service unreachable: " + e.getMessage(), null);
         }
+    }
+
+    /** 在庫管理ページ用: オプション部品の現在庫を取得する。取得できないときはエラーにする (空の一覧と区別する)。 */
+    @Query
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel> warehousePartLevels()
+            throws GraphQLException {
+        try {
+            HttpResponse<String> res = callInventory(HttpRequest.newBuilder()
+                    .uri(URI.create(inventoryApiUrl() + "/inventory/parts"))
+                    .GET());
+            if (res.statusCode() != 200) {
+                throw new GraphQLException("inventory service returned HTTP " + res.statusCode());
+            }
+            List<io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel> levels = new ArrayList<>();
+            for (tools.jackson.databind.JsonNode node : new JsonMapper().readTree(res.body())) {
+                levels.add(toPartLevel(node));
+            }
+            return levels;
+        } catch (IOException | InterruptedException | IllegalArgumentException | JacksonException e) {
+            logger.warn("warehousePartLevels: failed to reach inventory service: {}", e.getMessage());
+            throw new GraphQLException("inventory service unreachable: " + e.getMessage());
+        }
+    }
+
+    /** 在庫管理ページ用: 部品の在庫数と、補充にかかる秒数を更新する。 */
+    @Mutation
+    public io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult restockPart(
+            String partId, int quantity, Integer restockSeconds) {
+        if (partId == null || !partId.matches("[A-Z0-9_]+")) {
+            return partResult(false, "partId is required (A-Z, 0-9, _)", null);
+        }
+        if (quantity < 0 || (restockSeconds != null && restockSeconds < 0)) {
+            return partResult(false, "quantity and restockSeconds must be >= 0", null);
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("partId", partId);
+            body.put("quantity", quantity);
+            if (restockSeconds != null) {
+                body.put("restockSeconds", restockSeconds);
+            }
+            HttpResponse<String> res = callInventory(HttpRequest.newBuilder()
+                    .uri(URI.create(inventoryApiUrl() + "/inventory/parts/restock"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(new JsonMapper().writeValueAsString(body))));
+            if (res.statusCode() != 200) {
+                return partResult(false, "inventory service returned HTTP " + res.statusCode(), null);
+            }
+            return partResult(true, partId + " の在庫を " + quantity + " に更新しました",
+                    toPartLevel(new JsonMapper().readTree(res.body())));
+        } catch (IOException | InterruptedException | IllegalArgumentException | JacksonException e) {
+            logger.warn("restockPart: failed to reach inventory service: {}", e.getMessage());
+            return partResult(false, "inventory service unreachable: " + e.getMessage(), null);
+        }
+    }
+
+    private static HttpResponse<String> callInventory(HttpRequest.Builder request)
+            throws IOException, InterruptedException {
+        HttpClient http = HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        return http.send(request.timeout(java.time.Duration.ofSeconds(5)).header("Accept", "application/json").build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel toPartLevel(
+            tools.jackson.databind.JsonNode node) {
+        return new io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel(
+                node.path("partId").asString(), node.path("quantity").asInt(), node.path("restockSeconds").asInt());
+    }
+
+    private static io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult partResult(
+            boolean success, String message, io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel level) {
+        return new io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult(success, message, level);
     }
 
     @Inject

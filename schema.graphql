@@ -94,6 +94,7 @@ type LocationOrders {
 type Mutation {
   resetData: ResetResult
   restockInventoryItem(item: String, quantity: Int!): RestockResult
+  restockPart(partId: String, quantity: Int!, restockSeconds: Int): PartRestockResult
   retryOrder(orderId: String): RetryResult
   saveAppSettings(input: AppSettingsInput): AppSettingsResult
 }
@@ -114,6 +115,18 @@ type Order {
   orderPlacedTimestamp: DateTime
   orderSource: OrderSource
   total: BigDecimal
+}
+
+type PartRestockResult {
+  level: PartStockLevel
+  message: String
+  success: Boolean!
+}
+
+type PartStockLevel {
+  partId: String
+  quantity: Int!
+  restockSeconds: Int!
 }
 
 type ProductItemSales {
@@ -177,6 +190,7 @@ type Query {
   storeServerSales: [StoreServerSales]
   storeServerSalesByDate(endDate: String, startDate: String): [StoreServerSales]
   warehouseInventoryLevels: [InventoryLevel]
+  warehousePartLevels: [PartStockLevel]
 }
 
 type ResetResult {
@@ -229,10 +243,10 @@ type StockoutRisk {
 }
 
 type StoreServerSales {
-  Qdca10LineItems: [Qdca10LineItem]
-  Qdca10proLineItems: [Qdca10proLineItem]
   id: BigInteger
   itemSales: [ItemSales]
+  qdca10LineItems: [Qdca10LineItem]
+  qdca10proLineItems: [Qdca10proLineItem]
   server: String
   store: String
 }
