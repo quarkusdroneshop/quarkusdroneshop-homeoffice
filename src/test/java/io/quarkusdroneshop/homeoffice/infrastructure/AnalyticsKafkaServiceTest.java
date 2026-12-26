@@ -151,6 +151,26 @@ class AnalyticsKafkaServiceTest {
         assertEquals(0, analytics.getCustomer360().get(0).updatedAt);
     }
 
+    @Test
+    void deliveryPerformanceKeepsLatestPerLine() {
+        Schema schema = SchemaBuilder.record("Delivery").fields().optionalString("lineItemId").optionalString("orderId")
+                .optionalString("item").optionalString("deliveryOption").optionalLong("promisedDueAt").optionalLong("completedAt")
+                .optionalLong("delaySeconds").optionalString("processSeconds").optionalLong("attempts")
+                .optionalBoolean("simulated").endRecord();
+        service.onDeliveryPerformance(null);
+        service.onDeliveryPerformance(new GenericData.Record(schema));   // lineItemId が無い → 読み飛ばす
+        for (long[] v : new long[][] {{10, 5}, {20, -3}}) {
+            GenericRecord r = new GenericData.Record(schema);
+            r.put("lineItemId", "l-1");
+            r.put("orderId", "o-1");
+            r.put("completedAt", v[0]);
+            r.put("delaySeconds", v[1]);
+            service.onDeliveryPerformance(r);
+        }
+        assertEquals(1, analytics.getDeliveryPerformance().size());
+        assertEquals(-3, analytics.getDeliveryPerformance().get(0).delaySeconds);
+    }
+
     private static final Schema RISK = SchemaBuilder.record("Risk").fields()
             .optionalString("item").optionalBoolean("atRisk").optionalLong("lastStockoutEventAt").endRecord();
 

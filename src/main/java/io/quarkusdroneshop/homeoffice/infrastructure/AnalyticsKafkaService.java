@@ -107,6 +107,32 @@ public class AnalyticsKafkaService {
         }
     }
 
+    @Incoming("delivery-performance")
+    public void onDeliveryPerformance(final GenericRecord record) {
+        if (record == null) {
+            return;
+        }
+        try {
+            Object lineItemId = record.get("lineItemId");
+            if (lineItemId == null) {
+                return;
+            }
+            analyticsService.applyDeliveryPerformance(new io.quarkusdroneshop.homeoffice.viewmodels.DeliveryPerformance(
+                lineItemId.toString(),
+                str(record.get("orderId")),
+                str(record.get("item")),
+                str(record.get("deliveryOption")),
+                num(record.get("promisedDueAt")),
+                num(record.get("completedAt")),
+                num(record.get("delaySeconds")),
+                str(record.get("processSeconds")),
+                num(record.get("attempts")),
+                Boolean.TRUE.equals(record.get("simulated"))));
+        } catch (Exception e) {
+            LOGGER.warn("Failed to convert DeliveryPerformance record: {}", record, e);
+        }
+    }
+
     private static String str(Object o) {
         return o == null ? null : o.toString();
     }

@@ -1092,6 +1092,12 @@ public class OrdersResource {
             : all;
     }
 
+    /** 納期遵守分析 (dataproduct-delivery-performance)。明細ごと、完了が新しい順。 */
+    @Query
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.DeliveryPerformance> deliveryPerformance() {
+        return analyticsService.getDeliveryPerformance();
+    }
+
     /** 顧客 (customerId = Customer360.customerId) の購入履歴。注文DBに明細があれば品目・金額を付ける。 */
     @Query
     @Transactional

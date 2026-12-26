@@ -44,6 +44,26 @@ public class AnalyticsService {
     // Customer 360 は customerName ごとの最新プロファイル (upsert-kafka) なので、キーで上書きして保持する。
     private final Map<String, Customer360> customer360 = new ConcurrentHashMap<>();
 
+    // 納期の遵守は明細ごとに 1 件 (upsert-kafka)。完了が新しいものから MAX_DELIVERIES 件を残す。
+    static final int MAX_DELIVERIES = 1000;
+    private final Map<String, io.quarkusdroneshop.homeoffice.viewmodels.DeliveryPerformance> deliveries =
+            new ConcurrentHashMap<>();
+
+    public void applyDeliveryPerformance(io.quarkusdroneshop.homeoffice.viewmodels.DeliveryPerformance row) {
+        deliveries.put(row.lineItemId, row);
+        if (deliveries.size() > MAX_DELIVERIES) {
+            deliveries.values().stream().min(java.util.Comparator.comparingLong(d -> d.completedAt))
+                    .ifPresent(oldest -> deliveries.remove(oldest.lineItemId));
+        }
+    }
+
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.DeliveryPerformance> getDeliveryPerformance() {
+        return deliveries.values().stream()
+                .sorted(java.util.Comparator.comparingLong(
+                        (io.quarkusdroneshop.homeoffice.viewmodels.DeliveryPerformance d) -> d.completedAt).reversed())
+                .collect(Collectors.toList());
+    }
+
     private static void addBounded(Deque<?> deque, Object item) {
         synchronized (deque) {
             @SuppressWarnings("unchecked")
