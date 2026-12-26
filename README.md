@@ -37,8 +37,8 @@ homeoffice-backend  ──Kafka consumer──▶  データプロダクトの�
 
 | Mutation | 説明 |
 |---|---|
-| `restockInventoryItem(item, quantity)` | 機材の在庫を更新 |
-| `restockPart(partId, quantity, restockSeconds)` | 部品の在庫数と補充秒数を更新 |
+| `restockInventoryItem(item, quantity)` | 機材の在庫の変更を依頼 |
+| `restockPart(partId, quantity, restockSeconds)` | 部品の在庫数と補充秒数の変更を依頼 |
 
 GraphQL UI: `/q/graphql-ui` (always-include=true)
 
@@ -58,6 +58,8 @@ GraphQL UI: `/q/graphql-ui` (always-include=true)
 | customer-360 | `shop-bsite.dataproduct-customer-360` | 受信 | Customer 360 |
 | component-stock | `shop-bsite.dataproduct-component-stock-quantity` | 受信 | inventory (機体の在庫数) |
 | parts-stock | `shop-bsite.dataproduct-parts-stock` | 受信 | inventory (オプション部品の在庫) |
+| parts-restock | `request-parts-restock` | 送信 | inventory (部品の補充の依頼) |
+| inventory-restock | `request-inventory-restock` | 送信 | inventory (機体の在庫の変更の依頼) |
 
 正は `src/main/resources/application.properties`。
 

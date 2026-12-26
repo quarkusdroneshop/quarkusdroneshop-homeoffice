@@ -1,9 +1,6 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
-import tools.jackson.core.JacksonException;
 import org.eclipse.microprofile.graphql.GraphQLException;
-import java.io.IOException;
-import tools.jackson.databind.json.JsonMapper;
 import io.quarkus.panache.common.Parameters;
 import io.quarkusdroneshop.homeoffice.domain.Item;
 import io.quarkusdroneshop.homeoffice.domain.LineItem;
@@ -794,18 +791,6 @@ public class OrdersResource {
         }
     }
 
-    /**
-     * inventory サービス (bsite) の REST API ベース URL。inventory-in (Kafka) は
-     * asite のミラートピックしか購読しておらず csite からは到達できないため、
-     * 在庫管理ページはこの REST API 経由で直接操作する。
-     */
-    private String inventoryApiUrl() {
-        // 空文字 (ConfigMap キー未設定のまま焼き込まれた場合) は未設定と同じ扱いにする
-        String v = System.getenv("INVENTORY_API_URL");
-        return (v == null || v.isBlank())
-                ? "http://inventory-quarkusdroneshop-demo.apps.ocp.659hh.sandbox2372.opentlc.com" : v;
-    }
-
     @Inject
     StockStore stockStore;
 
@@ -815,9 +800,10 @@ public class OrdersResource {
         return stockStore.items();
     }
 
-    /**
-     * 在庫管理ページ用: 品目の在庫数を更新する。quantity=0 を指定すると欠品扱いになる。
-     */
+    @Inject
+    RestockRequestPublisher restockRequests;
+
+    /** 在庫管理ページ用: 品目の在庫数の変更を inventory に依頼する。quantity=0 は欠品。 */
     @Mutation
     public io.quarkusdroneshop.homeoffice.viewmodels.RestockResult restockInventoryItem(String item, int quantity) {
         if (item == null || item.isBlank()) {
@@ -826,42 +812,10 @@ public class OrdersResource {
         if (quantity < 0) {
             return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(false, "quantity must be >= 0", null);
         }
-
-        HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(java.time.Duration.ofSeconds(5))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
-        try {
-            String body = String.format("{\"item\":\"%s\",\"quantity\":%d}", item, quantity);
-            HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(inventoryApiUrl() + "/inventory/restock"))
-                .timeout(java.time.Duration.ofSeconds(5))
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() != 200) {
-                logger.warn("restockInventoryItem: inventory service returned HTTP {}: {}", res.statusCode(),
-                        res.body());
-                return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(
-                    false, "inventory service returned HTTP " + res.statusCode(), null);
-            }
-            tools.jackson.databind.ObjectMapper mapper = new JsonMapper();
-            tools.jackson.databind.JsonNode node = mapper.readTree(res.body());
-            io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel level =
-                    new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
-                node.path("item").asString(), node.path("inStockQuantity").asInt());
-            stockStore.putItem(level.item, level.inStockQuantity);
-            String message = quantity == 0
-                ? item + " を欠品にしました"
-                : item + " の在庫を " + quantity + " に更新しました";
-            return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(true, message, level);
-        } catch (Exception e) {
-            logger.warn("restockInventoryItem: failed to reach inventory service: {}", e.getMessage());
-            return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(
-                false, "inventory service unreachable: " + e.getMessage(), null);
-        }
+        boolean sent = restockRequests.requestItem(item, quantity);
+        return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(sent, sent
+                ? item + " の在庫を " + quantity + " にする依頼を送りました。反映まで少し時間がかかります"
+                : "依頼を送れませんでした", null);
     }
 
     /** 在庫管理ページ用: オプション部品の現在庫 (dataproduct-parts-stock)。未受信はエラーにする (空の一覧と区別する)。 */
@@ -885,44 +839,10 @@ public class OrdersResource {
         if (quantity < 0 || (restockSeconds != null && restockSeconds < 0)) {
             return partResult(false, "quantity and restockSeconds must be >= 0", null);
         }
-        try {
-            Map<String, Object> body = new HashMap<>();
-            body.put("partId", partId);
-            body.put("quantity", quantity);
-            if (restockSeconds != null) {
-                body.put("restockSeconds", restockSeconds);
-            }
-            HttpResponse<String> res = callInventory(HttpRequest.newBuilder()
-                    .uri(URI.create(inventoryApiUrl() + "/inventory/parts/restock"))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(new JsonMapper().writeValueAsString(body))));
-            if (res.statusCode() != 200) {
-                return partResult(false, "inventory service returned HTTP " + res.statusCode(), null);
-            }
-            io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel level =
-                    toPartLevel(new JsonMapper().readTree(res.body()));
-            stockStore.put(level);
-            return partResult(true, partId + " の在庫を " + quantity + " に更新しました", level);
-        } catch (IOException | InterruptedException | IllegalArgumentException | JacksonException e) {
-            logger.warn("restockPart: failed to reach inventory service: {}", e.getMessage());
-            return partResult(false, "inventory service unreachable: " + e.getMessage(), null);
-        }
-    }
-
-    private static HttpResponse<String> callInventory(HttpRequest.Builder request)
-            throws IOException, InterruptedException {
-        HttpClient http = HttpClient.newBuilder()
-                .connectTimeout(java.time.Duration.ofSeconds(5))
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
-        return http.send(request.timeout(java.time.Duration.ofSeconds(5)).header("Accept", "application/json").build(),
-                HttpResponse.BodyHandlers.ofString());
-    }
-
-    private static io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel toPartLevel(
-            tools.jackson.databind.JsonNode node) {
-        return new io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel(
-                node.path("partId").asString(), node.path("quantity").asInt(), node.path("restockSeconds").asInt());
+        boolean sent = restockRequests.requestPart(partId, quantity, restockSeconds);
+        return partResult(sent, sent
+                ? partId + " の在庫を " + quantity + " にする依頼を送りました。反映まで少し時間がかかります"
+                : "依頼を送れませんでした", null);
     }
 
     private static io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult partResult(

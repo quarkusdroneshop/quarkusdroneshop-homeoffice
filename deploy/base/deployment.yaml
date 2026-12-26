@@ -60,8 +60,6 @@ spec:
               valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_INVENTORY, optional: true } }
             - name: HEALTH_URL_HOMEOFFICE
               value: http://homeoffice-backend:8080/q/health
-            - name: INVENTORY_API_URL
-              valueFrom: { configMapKeyRef: { name: droneshop-config, key: INVENTORY_API_URL, optional: true } }
             - name: ASITE_APICURIO_REGISTRY_URL
               valueFrom: { configMapKeyRef: { name: droneshop-config, key: ASITE_APICURIO_REGISTRY_URL, optional: true } }
             - name: BSITE_APICURIO_REGISTRY_URL
