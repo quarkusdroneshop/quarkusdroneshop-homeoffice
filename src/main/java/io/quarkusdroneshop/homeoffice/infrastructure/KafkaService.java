@@ -2,7 +2,6 @@ package io.quarkusdroneshop.homeoffice.infrastructure;
 
 import io.quarkusdroneshop.homeoffice.domain.LineItem;
 import io.quarkusdroneshop.homeoffice.domain.Order;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.OrderRecord;
 import io.smallrye.reactive.messaging.annotations.Blocking;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.slf4j.Logger;
