@@ -95,7 +95,6 @@ type Mutation {
   resetData: ResetResult
   restockInventoryItem(item: String, quantity: Int!): RestockResult
   restockPart(partId: String, quantity: Int!, restockSeconds: Int): PartRestockResult
-  retryOrder(orderId: String): RetryResult
   saveAppSettings(input: AppSettingsInput): AppSettingsResult
 }
 
@@ -200,11 +199,6 @@ type ResetResult {
 
 type RestockResult {
   level: InventoryLevel
-  message: String
-  success: Boolean!
-}
-
-type RetryResult {
   message: String
   success: Boolean!
 }

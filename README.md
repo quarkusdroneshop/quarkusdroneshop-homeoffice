@@ -39,7 +39,6 @@ homeoffice-backend  ──Kafka consumer──▶  データプロダクトの�
 |---|---|
 | `restockInventoryItem(item, quantity)` | 機材の在庫を更新 |
 | `restockPart(partId, quantity, restockSeconds)` | 部品の在庫数と補充秒数を更新 |
-| `retryOrder(orderId)` | 失敗した注文を再実行 |
 
 GraphQL UI: `/q/graphql-ui` (always-include=true)
 
@@ -58,7 +57,6 @@ GraphQL UI: `/q/graphql-ui` (always-include=true)
 | stockout-risk | `shop-asite.dataproduct-stockout-risk` | 受信 | Inventory Analytics |
 | customer-360 | `shop-bsite.dataproduct-customer-360` | 受信 | Customer 360 |
 | loyalty-member-purchase | `shop-asite.loyalty-updates` | 受信 | Web (ロイヤルティ) |
-| order-retry-out / order-retry-in | `homeoffice-orders-retry` | 送信 / 受信 | 自サービスのリトライ用 |
 
 正は `src/main/resources/application.properties`。
 

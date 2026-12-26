@@ -25,8 +25,6 @@ import org.eclipse.microprofile.graphql.GraphQLApi;
 import org.eclipse.microprofile.graphql.Mutation;
 import org.eclipse.microprofile.graphql.Name;
 import org.eclipse.microprofile.graphql.Query;
-import org.eclipse.microprofile.reactive.messaging.Channel;
-import org.eclipse.microprofile.reactive.messaging.Emitter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -744,42 +742,6 @@ public class OrdersResource {
     @Query
     public List<FailedOrder> failedOrders() {
         return dlqService.failedOrders();
-    }
-
-    @Inject
-    @Channel(io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.ORDER_RETRY_OUT)
-    Emitter<String> orderRetryEmitter;
-
-    /**
-     * 要対応注文のリトライ: Kafka に再処理リクエストを送信する。
-     * 実際の状態更新（preparedBy クリア・In Queue への復帰）は
-     * KafkaService#onOrderRetryRequested が非同期に行う。
-     */
-    @Mutation
-    public RetryResult retryOrder(String orderId) {
-        Order order = Order.find("orderId", orderId).firstResult();
-        if (order == null) {
-            return new RetryResult(false, "注文 " + orderId + " が見つかりません");
-        }
-        orderRetryEmitter.send(orderId);
-        dlqService.markRetried(orderId);
-        return new RetryResult(true, "注文 " + orderId + " をリトライキューに送信しました");
-    }
-
-    public static class RetryResult {
-        public boolean success;
-        public String message;
-        public RetryResult() {}
-        public RetryResult(boolean success, String message) {
-            this.success = success;
-            this.message = message;
-        }
-        public boolean isSuccess() {
-            return success;
-        }
-        public String getMessage()  {
-            return message;
-        }
     }
 
     /**

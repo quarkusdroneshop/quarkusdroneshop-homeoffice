@@ -142,16 +142,6 @@ public class DlqService {
         return out;
     }
 
-    /** Retry を DLQ に記録する (DLQ 一覧から外れる)。 */
-    public void markRetried(String orderId) {
-        Entry prev = readLatest().get(orderId);
-        Entry e = prev != null ? prev : new Entry();
-        e.orderId = orderId;
-        e.status = "RETRIED";
-        e.retries = (prev != null ? prev.retries : 0) + 1;
-        publish(e);
-    }
-
     /**
      * 30 秒ごとに滞留注文 (30 分以上未完了) を DLQ へ送り、完了済み注文の DLQ 記録を RESOLVED にする。
      */

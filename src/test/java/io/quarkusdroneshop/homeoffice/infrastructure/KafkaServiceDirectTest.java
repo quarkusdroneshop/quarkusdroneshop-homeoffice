@@ -85,27 +85,6 @@ class KafkaServiceDirectTest {
     }
 
     @Test
-    void retryUnknownOrderIsIgnored() {
-        service.onOrderRetryRequested("no-such-order");
-    }
-
-    @Test
-    void retryResetsOrderAndResendsTickets() {
-        LineItem normal = lineItem(Item.QDC_A101, "kei");
-        LineItem pro = lineItem(Item.QDC_A105_Pro01, "kei");
-        Order withLoyalty = persist("member-77", normal, pro);
-        service.onOrderRetryRequested(withLoyalty.getOrderId());
-        Order after = reload(withLoyalty.getOrderId());
-        assertNull(after.orderCompletedTimestamp);
-        assertTrue(after.getLineItems().stream().allMatch(li -> li.getPreparedBy() == null));
-
-        // 会員 ID が無い注文は、注文 ID の末尾 8 文字が、表示名になる
-        Order anonymous = persist(null, lineItem(Item.QDC_A102, "kei"));
-        service.onOrderRetryRequested(anonymous.getOrderId());
-        assertFalse(reload(anonymous.getOrderId()).getLineItems().isEmpty());
-    }
-
-    @Test
     void loyaltyMemberPurchaseIsProcessed() {
         OrderRecord rec = new OrderRecord();
         rec.orderPlacedTimestamp = Instant.now();

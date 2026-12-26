@@ -251,15 +251,8 @@ class OrdersResourceCoverageTest {
     }
 
     @Test
-    void failedOrdersAndRetry() {
+    void failedOrdersAreListed() {
         assertNotNull(resource.failedOrders());
-        OrdersResource.RetryResult missing = resource.retryOrder("no-such-order");
-        assertFalse(missing.isSuccess());
-        assertTrue(missing.getMessage().contains("no-such-order"));
-        Order o = persistOrder("TOKYO", Item.QDC_A101, "kei", Instant.now(), null, null);
-        OrdersResource.RetryResult ok = resource.retryOrder(o.getOrderId());
-        assertTrue(ok.isSuccess());
-        assertTrue(ok.getMessage().contains(o.getOrderId()));
     }
 
     @Test
