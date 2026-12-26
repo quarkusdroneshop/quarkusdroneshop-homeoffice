@@ -56,7 +56,6 @@ GraphQL UI: `/q/graphql-ui` (always-include=true)
 | inventory-turnover | `shop-asite.inventory_turnover` | 受信 | Inventory Analytics |
 | stockout-risk | `shop-asite.dataproduct-stockout-risk` | 受信 | Inventory Analytics |
 | customer-360 | `shop-bsite.dataproduct-customer-360` | 受信 | Customer 360 |
-| loyalty-member-purchase | `shop-asite.loyalty-updates` | 受信 | Web (ロイヤルティ) |
 
 正は `src/main/resources/application.properties`。
 

@@ -86,7 +86,6 @@ public class InfrastructureDomainTest {
     void testKafkaTopics_constants() {
         assertEquals("orders-created", KafkaTopics.ORDERS_CREATED);
         assertEquals("orders-updated", KafkaTopics.ORDERS_UPDATED);
-        assertEquals("loyalty-member-purchase", KafkaTopics.LOYALTY_MEMBER_PURCHASE);
     }
 
     // ── ProductItemSales ──────────────────────────────────────────────────────

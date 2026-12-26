@@ -32,11 +32,9 @@ spec:
     - resource:shop-cluster-kafka-csite
     - resource:shop-asite-orders-in
     - resource:shop-bsite-orders-up
-    - resource:shop-asite-loyalty-updates
   consumesApis:
     - kafka-asite-orders-in
     - kafka-bsite-orders-up
-    - kafka-asite-loyalty-updates
   providesApis:
     - quarkusdroneshop-homeoffice-graphql
 ---

@@ -61,11 +61,4 @@ public class KafkaServiceTest {
                 () -> verify(kafkaService).onOrderUpated(any(OrderUpMessage.class)));
     }
 
-    @Test
-    void testOnLoyaltyMemberPurchase_isCalled() {
-        TestIncoming<OrderRecord> source = connector.source("loyalty-member-purchase");
-        source.deliver(buildOrderRecord());
-        await().atMost(5, TimeUnit.SECONDS).untilAsserted(
-                () -> verify(kafkaService).onLoyaltyMemberPurchase(any(OrderRecord.class)));
-    }
 }

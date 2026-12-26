@@ -5,7 +5,6 @@ import io.quarkusdroneshop.homeoffice.domain.Item;
 import io.quarkusdroneshop.homeoffice.domain.LineItem;
 import io.quarkusdroneshop.homeoffice.domain.Order;
 import io.quarkusdroneshop.homeoffice.domain.OrderSource;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.OrderRecord;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
@@ -15,8 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,11 +81,4 @@ class KafkaServiceDirectTest {
         assertTrue(done.getLineItems().stream().anyMatch(li -> "unknown".equals(li.getPreparedBy())));
     }
 
-    @Test
-    void loyaltyMemberPurchaseIsProcessed() {
-        OrderRecord rec = new OrderRecord();
-        rec.orderPlacedTimestamp = Instant.now();
-        service.onLoyaltyMemberPurchase(rec);
-        assertEquals(0, new ArrayList<>().size());
-    }
 }

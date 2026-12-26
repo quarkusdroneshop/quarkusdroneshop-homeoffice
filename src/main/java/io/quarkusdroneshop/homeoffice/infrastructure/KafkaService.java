@@ -16,7 +16,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.LOYALTY_MEMBER_PURCHASE;
 import static io.quarkusdroneshop.homeoffice.infrastructure.KafkaTopics.ORDERS_UPDATED;
 
 @ApplicationScoped
@@ -98,15 +97,4 @@ public class KafkaService {
         }
     }
 
-    @Incoming(LOYALTY_MEMBER_PURCHASE)
-    @Blocking
-    @Transactional
-    public void onLoyaltyMemberPurchase(final OrderRecord orderRecord) {
-
-        LOGGER.debug("IngressOrder received: {}", orderRecord);
-        //Order order = convertOrderRecordToOrder(orderRecord);
-        //LOGGER.debug("Order : {}", order);
-        //order.persist();
-        orderService.process(orderRecord);
-    }
 }

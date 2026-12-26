@@ -12,7 +12,6 @@ import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -194,12 +193,5 @@ class DeserializerTest {
         inject(d, new Scripted(null, new IllegalStateException("broken")));
         assertNull(d.deserialize("t", new byte[]{1, 2}));
         d.close();
-    }
-
-    @Test
-    void orderRecordSkipsBrokenJson() {
-        OrderRecordDeserializer d = new OrderRecordDeserializer();
-        assertNull(d.deserialize("t", "{ not json".getBytes(StandardCharsets.UTF_8)));
-        assertNotNull(d.deserialize("t", "{\"orderId\":\"x\"}".getBytes(StandardCharsets.UTF_8)));
     }
 }

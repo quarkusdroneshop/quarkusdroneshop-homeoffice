@@ -6,7 +6,6 @@ public class KafkaTopics {
 
     public static final String ORDERS_UPDATED = "orders-updated";
 
-    public static final String LOYALTY_MEMBER_PURCHASE = "loyalty-member-purchase";
 
 
 
