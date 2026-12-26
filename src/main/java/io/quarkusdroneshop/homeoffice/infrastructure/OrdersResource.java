@@ -806,41 +806,13 @@ public class OrdersResource {
                 ? "http://inventory-quarkusdroneshop-demo.apps.ocp.659hh.sandbox2372.opentlc.com" : v;
     }
 
-    /** 在庫管理ページ用: 全品目の現在庫を取得する。 */
+    @Inject
+    StockStore stockStore;
+
+    /** 在庫管理ページ用: 全品目の現在庫 (dataproduct-component-stock-quantity)。 */
     @Query
     public List<io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel> warehouseInventoryLevels() {
-        HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(java.time.Duration.ofSeconds(5))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(inventoryApiUrl() + "/inventory"))
-                .timeout(java.time.Duration.ofSeconds(5))
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() != 200) {
-                logger.warn("inventoryLevels: inventory service returned HTTP {}", res.statusCode());
-                return Collections.emptyList();
-            }
-            tools.jackson.databind.ObjectMapper mapper = new JsonMapper();
-            tools.jackson.databind.JsonNode root = mapper.readTree(res.body());
-            List<io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel> levels = new ArrayList<>();
-            if (root.isArray()) {
-                for (tools.jackson.databind.JsonNode node : root) {
-                    levels.add(new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
-                        node.path("item").asString(),
-                        node.path("inStockQuantity").asInt()));
-                }
-            }
-            levels.sort(Comparator.comparing(l -> l.item));
-            return levels;
-        } catch (Exception e) {
-            logger.warn("inventoryLevels: failed to reach inventory service: {}", e.getMessage());
-            return Collections.emptyList();
-        }
+        return stockStore.items();
     }
 
     /**
@@ -880,6 +852,7 @@ public class OrdersResource {
             io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel level =
                     new io.quarkusdroneshop.homeoffice.viewmodels.InventoryLevel(
                 node.path("item").asString(), node.path("inStockQuantity").asInt());
+            stockStore.putItem(level.item, level.inStockQuantity);
             String message = quantity == 0
                 ? item + " を欠品にしました"
                 : item + " の在庫を " + quantity + " に更新しました";
@@ -891,26 +864,15 @@ public class OrdersResource {
         }
     }
 
-    /** 在庫管理ページ用: オプション部品の現在庫を取得する。取得できないときはエラーにする (空の一覧と区別する)。 */
+    /** 在庫管理ページ用: オプション部品の現在庫 (dataproduct-parts-stock)。未受信はエラーにする (空の一覧と区別する)。 */
     @Query
     public List<io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel> warehousePartLevels()
             throws GraphQLException {
-        try {
-            HttpResponse<String> res = callInventory(HttpRequest.newBuilder()
-                    .uri(URI.create(inventoryApiUrl() + "/inventory/parts"))
-                    .GET());
-            if (res.statusCode() != 200) {
-                throw new GraphQLException("inventory service returned HTTP " + res.statusCode());
-            }
-            List<io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel> levels = new ArrayList<>();
-            for (tools.jackson.databind.JsonNode node : new JsonMapper().readTree(res.body())) {
-                levels.add(toPartLevel(node));
-            }
-            return levels;
-        } catch (IOException | InterruptedException | IllegalArgumentException | JacksonException e) {
-            logger.warn("warehousePartLevels: failed to reach inventory service: {}", e.getMessage());
-            throw new GraphQLException("inventory service unreachable: " + e.getMessage());
+        List<io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel> levels = stockStore.parts();
+        if (levels.isEmpty()) {
+            throw new GraphQLException("parts stock is not received yet");
         }
+        return levels;
     }
 
     /** 在庫管理ページ用: 部品の在庫数と、補充にかかる秒数を更新する。 */
@@ -937,8 +899,10 @@ public class OrdersResource {
             if (res.statusCode() != 200) {
                 return partResult(false, "inventory service returned HTTP " + res.statusCode(), null);
             }
-            return partResult(true, partId + " の在庫を " + quantity + " に更新しました",
-                    toPartLevel(new JsonMapper().readTree(res.body())));
+            io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel level =
+                    toPartLevel(new JsonMapper().readTree(res.body()));
+            stockStore.put(level);
+            return partResult(true, partId + " の在庫を " + quantity + " に更新しました", level);
         } catch (IOException | InterruptedException | IllegalArgumentException | JacksonException e) {
             logger.warn("restockPart: failed to reach inventory service: {}", e.getMessage());
             return partResult(false, "inventory service unreachable: " + e.getMessage(), null);

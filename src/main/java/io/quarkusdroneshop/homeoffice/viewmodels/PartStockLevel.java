@@ -2,7 +2,7 @@ package io.quarkusdroneshop.homeoffice.viewmodels;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
-/** inventory サービスの /inventory/parts から取得した、オプション部品の在庫。 */
+/** オプション部品の在庫。 */
 @RegisterForReflection
 public class PartStockLevel {
 
