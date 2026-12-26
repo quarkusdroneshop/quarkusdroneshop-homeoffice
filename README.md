@@ -31,7 +31,15 @@ homeoffice-backend  ──Kafka consumer──▶  データプロダクトの�
 | `getStoreServerSales` | 店舗別・サーバー別売上 |
 | `getStoreServerSalesByDate(startDate, endDate)` | 期間指定・店舗別・サーバー別売上 |
 | `getAverageOrderUpTime(startDate, endDate)` | 平均注文処理時間（ミリ秒） |
-| `liveOrders` | 直近4時間のライブ注文（IN_QUEUE / IN_PROGRESS / FULFILLED） |
+| `liveOrders(hours)` | ライブ注文（IN_QUEUE / IN_PROGRESS / FULFILLED）。指定しなければ直近4時間、上限は24時間 |
+| `warehouseInventoryLevels` | 機材の在庫数 (inventory から取得) |
+| `warehousePartLevels` | オプション部品の在庫数と、補充にかかる秒数 (inventory から取得。取得できなければエラー) |
+
+| Mutation | 説明 |
+|---|---|
+| `restockInventoryItem(item, quantity)` | 機材の在庫を更新 |
+| `restockPart(partId, quantity, restockSeconds)` | 部品の在庫数と補充秒数を更新 |
+| `retryOrder(orderId)` | 失敗した注文を再実行 |
 
 GraphQL UI: `/q/graphql-ui` (always-include=true)
 
