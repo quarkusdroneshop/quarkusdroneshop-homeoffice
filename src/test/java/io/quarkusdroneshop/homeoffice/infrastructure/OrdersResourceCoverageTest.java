@@ -255,15 +255,6 @@ class OrdersResourceCoverageTest {
         assertNotNull(resource.failedOrders());
     }
 
-    @Test
-    void inventoryValidation() {
-        assertFalse(resource.restockInventoryItem(null, 1).success);
-        assertFalse(resource.restockInventoryItem(" ", 1).success);
-        assertFalse(resource.restockInventoryItem("QDC_A101", -1).success);
-        // 到達できない先: 失敗として返り、例外にならない
-        assertNotNull(resource.restockInventoryItem("QDC_A101", 5));
-        assertNotNull(resource.warehouseInventoryLevels());
-    }
 
     @Test
     void analyticsQueries() {

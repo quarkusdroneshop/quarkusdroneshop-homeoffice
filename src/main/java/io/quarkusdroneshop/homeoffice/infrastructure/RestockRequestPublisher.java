@@ -20,43 +20,30 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** 在庫の補充を、inventory ドメインへの依頼トピックに書く。結果は、在庫のデータプロダクトに出る。 */
+/** 補充の依頼を、生産管理への依頼トピックに書く。承認か却下の結果は、応答のトピックで返る。 */
 @ApplicationScoped
 public class RestockRequestPublisher {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RestockRequestPublisher.class);
     private static final int SEND_TIMEOUT_SECONDS = 10;
 
-    private final Schema partsSchema = schema("request-parts-restock");
-    private final Schema itemSchema = schema("request-inventory-restock");
+    private final Schema requestSchema = schema("request-restock-order");
 
     @Inject
-    @Channel("parts-restock")
-    Emitter<Record<String, GenericRecord>> parts;
+    @Channel("restock-order")
+    Emitter<Record<String, GenericRecord>> orders;
 
-    @Inject
-    @Channel("inventory-restock")
-    Emitter<Record<String, GenericRecord>> items;
-
-    public boolean requestPart(String partId, int quantity, Integer restockSeconds) {
-        GenericData.Record request = request(partsSchema, quantity);
-        request.put("partId", partId);
-        request.put("restockSeconds", restockSeconds);
-        return send(parts, partId, request);
-    }
-
-    public boolean requestItem(String item, int quantity) {
-        GenericData.Record request = request(itemSchema, quantity);
-        request.put("item", item);
-        return send(items, item, request);
-    }
-
-    private static GenericData.Record request(Schema schema, int quantity) {
-        GenericData.Record request = new GenericData.Record(schema);
+    public boolean request(String requestId, String kind, String itemId, int quantity, String note,
+            Instant requestedAt) {
+        GenericData.Record request = new GenericData.Record(requestSchema);
         request.put("eventId", UUID.randomUUID().toString());
+        request.put("requestId", requestId);
+        request.put("kind", kind);
+        request.put("itemId", itemId);
         request.put("quantity", quantity);
-        request.put("requestedAt", Instant.now().toEpochMilli());
-        return request;
+        request.put("note", note);
+        request.put("requestedAt", requestedAt.toEpochMilli());
+        return send(orders, requestId, request);
     }
 
     private static boolean send(Emitter<Record<String, GenericRecord>> emitter, String key, GenericRecord value) {

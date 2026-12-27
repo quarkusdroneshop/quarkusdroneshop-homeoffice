@@ -803,19 +803,39 @@ public class OrdersResource {
     @Inject
     RestockRequestPublisher restockRequests;
 
-    /** 在庫管理ページ用: 品目の在庫数の変更を inventory に依頼する。quantity=0 は欠品。 */
+    @Inject
+    RestockOrderStore restockOrderStore;
+
+    /** 在庫管理ページ用: 補充を生産管理に依頼する。quantity は補充後の残数。kind は PART か ITEM。 */
     @Mutation
-    public io.quarkusdroneshop.homeoffice.viewmodels.RestockResult restockInventoryItem(String item, int quantity) {
-        if (item == null || item.isBlank()) {
-            return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(false, "item is required", null);
+    public io.quarkusdroneshop.homeoffice.viewmodels.RestockResult requestRestock(
+            String kind, String itemId, int quantity, String note) {
+        if (!("PART".equals(kind) || "ITEM".equals(kind)) || itemId == null || !itemId.matches("[A-Za-z0-9_]{1,64}")) {
+            return restockResult(false, "kind and itemId are required");
         }
-        if (quantity < 0) {
-            return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(false, "quantity must be >= 0", null);
+        if (quantity < 1 || quantity > 99_999 || (note != null && note.length() > 200)) {
+            return restockResult(false, "数は 1 から 99999、メモは 200 文字までです");
         }
-        boolean sent = restockRequests.requestItem(item, quantity);
-        return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(sent, sent
-                ? item + " の在庫を " + quantity + " にする依頼を送りました。反映まで少し時間がかかります"
-                : "依頼を送れませんでした", null);
+        String requestId = java.util.UUID.randomUUID().toString();
+        java.time.Instant now = java.time.Instant.now();
+        String text = note == null || note.isBlank() ? null : note.strip();
+        if (!restockRequests.request(requestId, kind, itemId, quantity, text, now)) {
+            return restockResult(false, "依頼を送れませんでした");
+        }
+        restockOrderStore.put(new io.quarkusdroneshop.homeoffice.viewmodels.RestockOrder(
+                requestId, kind, itemId, quantity, text, "PENDING", now.toString(), null));
+        return restockResult(true, itemId + " の補充を生産管理に依頼しました。承認されると在庫に反映されます");
+    }
+
+    private static io.quarkusdroneshop.homeoffice.viewmodels.RestockResult restockResult(
+            boolean success, String message) {
+        return new io.quarkusdroneshop.homeoffice.viewmodels.RestockResult(success, message, null);
+    }
+
+    /** 在庫管理ページ用: 補充の依頼の状況 (新しい順)。 */
+    @Query
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.RestockOrder> restockOrders() {
+        return restockOrderStore.recent();
     }
 
     /** 在庫管理ページ用: オプション部品の現在庫 (dataproduct-parts-stock)。未受信はエラーにする (空の一覧と区別する)。 */
@@ -827,27 +847,6 @@ public class OrdersResource {
             throw new GraphQLException("parts stock is not received yet");
         }
         return levels;
-    }
-
-    /** 在庫管理ページ用: 部品の在庫数と、補充にかかる秒数を更新する。 */
-    @Mutation
-    public io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult restockPart(
-            String partId, int quantity, Integer restockSeconds) {
-        if (partId == null || !partId.matches("[A-Z0-9_]+")) {
-            return partResult(false, "partId is required (A-Z, 0-9, _)", null);
-        }
-        if (quantity < 0 || (restockSeconds != null && restockSeconds < 0)) {
-            return partResult(false, "quantity and restockSeconds must be >= 0", null);
-        }
-        boolean sent = restockRequests.requestPart(partId, quantity, restockSeconds);
-        return partResult(sent, sent
-                ? partId + " の在庫を " + quantity + " にする依頼を送りました。反映まで少し時間がかかります"
-                : "依頼を送れませんでした", null);
-    }
-
-    private static io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult partResult(
-            boolean success, String message, io.quarkusdroneshop.homeoffice.viewmodels.PartStockLevel level) {
-        return new io.quarkusdroneshop.homeoffice.viewmodels.PartRestockResult(success, message, level);
     }
 
     @Inject

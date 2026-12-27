@@ -1,14 +1,22 @@
 {
   "type": "record",
-  "name": "PartsRestock",
-  "namespace": "io.quarkusdroneshop.commands.partsrestock",
+  "name": "RestockOrderRequest",
+  "namespace": "io.quarkusdroneshop.commands.restockorder",
   "fields": [
     {
       "name": "eventId",
       "type": "string"
     },
     {
-      "name": "partId",
+      "name": "requestId",
+      "type": "string"
+    },
+    {
+      "name": "kind",
+      "type": "string"
+    },
+    {
+      "name": "itemId",
       "type": "string"
     },
     {
@@ -16,10 +24,10 @@
       "type": "int"
     },
     {
-      "name": "restockSeconds",
+      "name": "note",
       "type": [
         "null",
-        "int"
+        "string"
       ],
       "default": null
     },
