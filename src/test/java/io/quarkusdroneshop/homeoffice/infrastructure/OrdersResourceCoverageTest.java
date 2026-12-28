@@ -283,13 +283,4 @@ class OrdersResourceCoverageTest {
         assertTrue(resource.customerPurchases("unknown-customer").isEmpty());
     }
 
-    @Test
-    void zResetDataDeletesEverything() {
-        persistOrder("TOKYO", Item.QDC_A101, "kei", Instant.now(), null, null);
-        OrdersResource.ResetResult r = resource.resetData();
-        assertTrue(r.isSuccess());
-        assertTrue(r.getMessage().contains("orders="));
-        assertNull(Order.find("orderId", "none").firstResult());
-        assertTrue(resource.ordersForLocation("TOKYO").isEmpty());
-    }
 }

@@ -7,8 +7,6 @@ import io.quarkusdroneshop.homeoffice.domain.LineItem;
 import io.quarkusdroneshop.homeoffice.domain.Order;
 import io.quarkusdroneshop.homeoffice.domain.Store;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.AppSettingsEntity;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.Qdca10LineItem;
-import io.quarkusdroneshop.homeoffice.infrastructure.domain.Qdca10proLineItem;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.StoreServerSales;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.ItemSales;
 import io.quarkusdroneshop.homeoffice.infrastructure.domain.AverageOrderUpTime;
@@ -762,56 +760,6 @@ public class OrdersResource {
     @Query
     public List<io.quarkusdroneshop.homeoffice.viewmodels.OrderProgress> orderStages() {
         return orderProgressService.stages();
-    }
-
-    /**
-     * 全注文データをリセットする。
-     * FK 制約に従い以下の順で削除:
-     *   lineItems → itemsales / qdca10lineitems / qdca10prolineitems
-     *   → orders → storeserversales → productitemsales → productsales → averageorderuptime
-     */
-    @Mutation
-    @Transactional
-    public ResetResult resetData() {
-        logger.warn("### resetData mutation called — deleting all order data ###");
-        try {
-            long lineItems       = LineItem.deleteAll();
-            long itemSales       = ItemSales.deleteAll();
-            long qdca10Items     = Qdca10LineItem.deleteAll();
-            long qdca10proItems  = Qdca10proLineItem.deleteAll();
-            long orders          = Order.deleteAll();
-            long storeServerSales = StoreServerSales.deleteAll();
-            long productItemSales = ProductItemSales.deleteAll();
-            long productSales    = ProductSales.deleteAll();
-            long avgOrderUpTime  = AverageOrderUpTime.deleteAll();
-
-            String summary = String.format(
-                "orders=%d, lineItems=%d, itemSales=%d, storeServerSales=%d, "
-                + "productSales=%d, productItemSales=%d, avgOrderUpTime=%d",
-                orders, lineItems, itemSales, storeServerSales,
-                productSales, productItemSales, avgOrderUpTime);
-            logger.info("resetData complete: {}", summary);
-            return new ResetResult(true, "データをリセットしました。" + summary);
-        } catch (Exception e) {
-            logger.error("resetData failed", e);
-            return new ResetResult(false, "リセット失敗: " + e.getMessage());
-        }
-    }
-
-    public static class ResetResult {
-        public boolean success;
-        public String message;
-        public ResetResult() {}
-        public ResetResult(boolean success, String message) {
-            this.success = success;
-            this.message = message;
-        }
-        public boolean isSuccess() {
-            return success;
-        }
-        public String getMessage()  {
-            return message;
-        }
     }
 
     @Inject

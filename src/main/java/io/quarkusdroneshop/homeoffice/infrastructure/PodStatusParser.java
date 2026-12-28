@@ -20,7 +20,8 @@ public final class PodStatusParser {
             "ProductionControl", "production-control",
             "Homeoffice", "homeoffice-backend",
             "HomeofficUI", "homeoffice-ui",
-            "CustomerUI", "homecustomer-ui");
+            "CustomerUI", "homecustomer-ui",
+            "Factory", "factory");
 
     private PodStatusParser() {}
 

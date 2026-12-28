@@ -55,12 +55,12 @@ public class OrderProgressService {
         };
     }
 
-    /** 工場の工程: HBW (出庫) と VGR (搬送) は移送、MPO は製造、SLD (仕分け) は発送。 */
+    /** 工程の名前: RETRIEVE (出庫) と TRANSPORT (搬送) は移送、PROCESS は製造、SORT (仕分け) は発送。 */
     static String processStage(String process) {
         return switch (process) {
-            case "HBW", "VGR" -> "TRANSPORT";
-            case "MPO" -> "PRODUCTION";
-            case "SLD" -> "SHIPPING";
+            case "RETRIEVE", "TRANSPORT" -> "TRANSPORT";
+            case "PROCESS" -> "PRODUCTION";
+            case "SORT" -> "SHIPPING";
             default -> null;
         };
     }

@@ -52,7 +52,7 @@ public class PodStatusResource {
         for (PodStatusInput input : inputs == null ? List.<PodStatusInput>of() : inputs) {
             // 名前とクラスタは決まった値だけ受け付ける (呼び出し側が接続先を指定できないようにする)
             if (input.name == null || !PodStatusParser.DEPLOYMENTS.containsKey(input.name)
-                    || input.cluster == null || !input.cluster.matches("[abc]-cluster")) {
+                    || input.cluster == null || !input.cluster.matches("[abcf]-cluster")) {
                 continue;
             }
             Cluster cluster = clusters.computeIfAbsent(input.cluster, this::read);
@@ -65,6 +65,10 @@ public class PodStatusResource {
 
     private Cluster read(String clusterName) {
         String suffix = clusterName.substring(0, 1).toUpperCase();
+        // 工場クラスタ (F) ができるまでは、模擬工場を B で動かしているので B を読む
+        if ("F".equals(suffix) && config("K8S_API_URL_F").isEmpty()) {
+            suffix = "B";
+        }
         Optional<String> url = config("K8S_API_URL_" + suffix);
         Optional<String> token = config("K8S_TOKEN_" + suffix);
         if (url.isEmpty() || token.isEmpty()) {

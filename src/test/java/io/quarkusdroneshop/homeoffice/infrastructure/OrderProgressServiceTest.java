@@ -26,11 +26,11 @@ class OrderProgressServiceTest {
         OrderProgressService service = new OrderProgressService();
         service.onTracking(event("stage", "SCHEDULED"));
         assertEquals("RECEIVED", stageOf(service));
-        service.onProgress(event("process", "VGR"));
+        service.onProgress(event("process", "RETRIEVE"));
         assertEquals("TRANSPORT", stageOf(service));
-        service.onProgress(event("process", "MPO"));
+        service.onProgress(event("process", "PROCESS"));
         assertEquals("PRODUCTION", stageOf(service));
-        service.onProgress(event("process", "SLD"));
+        service.onProgress(event("process", "SORT"));
         assertEquals("SHIPPING", stageOf(service));
         service.onTracking(event("stage", "IN_PRODUCTION"));
         assertEquals("SHIPPING", stageOf(service));
