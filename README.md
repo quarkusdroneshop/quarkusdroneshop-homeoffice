@@ -13,7 +13,6 @@ homeoffice-ui
     │  (GraphQL over HTTPS)
     ▼
 homeoffice-backend  ──Kafka consumer──▶  データプロダクトの出力トピック (下表)
-                                    ──Kafka consumer──▶  shop-asite.loyalty-updates
                     ──PostgreSQL──▶  droneshopdb (schema: droneshop)
 ```
 
@@ -39,6 +38,23 @@ homeoffice-backend  ──Kafka consumer──▶  データプロダクトの�
 |---|---|
 | `restockInventoryItem(item, quantity)` | 機材の在庫の変更を依頼 |
 | `restockPart(partId, quantity, restockSeconds)` | 部品の在庫数と補充秒数の変更を依頼 |
+
+### 運用の機能
+
+| 名前 | 種類 | 説明 |
+|---|---|---|
+| `orderStages` | Query | 注文ボードの段階 (受付・移送・製造・発送・完了)。完了・取消の注文には完了の時刻 (`finishedAt`) が付きます。保持は直近 2000 件で、再起動すると Kafka の最初から読み直します |
+| `failedOrders` | Query | 失敗した注文 (DLQ `homeoffice-orders-dlq`) の一覧と分析 |
+| 破棄・再投入 | Mutation | 選んだ注文を破棄するか、counter に再投入を依頼します (`request-resubmit-order`、返事は `shop-asite.orders-resubmit-reply`) |
+| `podStatuses` | Query | A・B・C・F の `quarkusdroneshop-demo` の Pod の状態。F の接続先がなければ B を見ます |
+| `resetStatus` / `resetAllData(passphrase)` | Query / Mutation | デモのデータの初期化。合言葉が合うと、CronJob `data-reset` から Job を作ります。**データは元に戻せません** |
+
+| Secret (任意) | 環境変数 | 作るスクリプト (`quarkusdroneshop-ansible/script/`) |
+|---|---|---|
+| `homeoffice-pod-monitor` | `K8S_API_URL_A/B/C`、`K8S_TOKEN_A/B/C`、`K8S_CA_A/B/C` | `pod-monitor-setup.sh --apply` |
+| `homeoffice-data-reset` | `RESET_PASSPHRASE`、`RESET_API_URL`、`RESET_TOKEN`、`RESET_CA` | `data-reset-setup.sh --apply` |
+
+注文ボードは、A の `dataproduct-order-tracking` (スキーマは `ASITE_APICURIO_REGISTRY_URL`) と、B の `dataproduct-process-progress` (`BSITE_APICURIO_REGISTRY_URL`) を読みます。Apicurio はサイトごとに別なので、両方の指定が必要です。
 
 GraphQL UI: `/q/graphql-ui` (always-include=true)
 
