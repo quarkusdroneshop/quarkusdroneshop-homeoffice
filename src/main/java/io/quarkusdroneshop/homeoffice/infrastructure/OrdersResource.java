@@ -755,6 +755,15 @@ public class OrdersResource {
         return restockResult(done > 0, done + " 件の再投入を依頼しました");
     }
 
+    @Inject
+    OrderProgressService orderProgressService;
+
+    /** 注文ボードの段階 (受付、移送、製造、発送、完了)。 */
+    @Query
+    public List<io.quarkusdroneshop.homeoffice.viewmodels.OrderProgress> orderStages() {
+        return orderProgressService.stages();
+    }
+
     /**
      * 全注文データをリセットする。
      * FK 制約に従い以下の順で削除:

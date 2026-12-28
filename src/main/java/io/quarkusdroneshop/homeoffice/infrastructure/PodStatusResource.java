@@ -39,7 +39,7 @@ import io.vertx.core.json.JsonObject;
 @GraphQLApi
 public class PodStatusResource {
 
-    private static final Logger logger = LoggerFactory.getLogger(PodStatusResource.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PodStatusResource.class);
     private static final String NAMESPACE = "quarkusdroneshop-demo";
 
     /** 1 回の問い合わせで読んだ、クラスタ 1 つ分 */
@@ -77,14 +77,14 @@ public class PodStatusResource {
                 metrics = get(http, url.get() + "/apis/metrics.k8s.io/v1beta1/namespaces/" + NAMESPACE + "/pods",
                         token.get());
             } catch (IOException e) {
-                logger.warn("Pod metrics unavailable for {}: {}", clusterName, e.getMessage());
+                LOGGER.warn("Pod metrics unavailable for {}: {}", clusterName, e.getMessage());
             }
             return new Cluster(pods, metrics, null);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Cluster(null, null, "中断しました");
         } catch (Exception e) {
-            logger.warn("Pod status unavailable for {}: {}", clusterName, e.getMessage());
+            LOGGER.warn("Pod status unavailable for {}: {}", clusterName, e.getMessage());
             return new Cluster(null, null, "クラスタの API に接続できません");
         }
     }
