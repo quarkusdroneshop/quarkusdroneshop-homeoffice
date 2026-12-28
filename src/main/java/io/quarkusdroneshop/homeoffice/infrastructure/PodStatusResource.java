@@ -40,6 +40,7 @@ import io.vertx.core.json.JsonObject;
 public class PodStatusResource {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PodStatusResource.class);
+    /** K8S_NAMESPACE_A/B/C が無いときの Namespace。1 クラスタ構成では、サイトごとに違うので環境変数で渡される */
     private static final String NAMESPACE = "quarkusdroneshop-demo";
 
     /** 1 回の問い合わせで読んだ、クラスタ 1 つ分 */
@@ -74,11 +75,12 @@ public class PodStatusResource {
         if (url.isEmpty() || token.isEmpty()) {
             return new Cluster(null, null, "接続先が設定されていません");
         }
+        String namespace = config("K8S_NAMESPACE_" + suffix).orElse(NAMESPACE);
         try (HttpClient http = client(config("K8S_CA_" + suffix))) {
-            JsonObject pods = get(http, url.get() + "/api/v1/namespaces/" + NAMESPACE + "/pods", token.get());
+            JsonObject pods = get(http, url.get() + "/api/v1/namespaces/" + namespace + "/pods", token.get());
             JsonObject metrics = null;
             try {
-                metrics = get(http, url.get() + "/apis/metrics.k8s.io/v1beta1/namespaces/" + NAMESPACE + "/pods",
+                metrics = get(http, url.get() + "/apis/metrics.k8s.io/v1beta1/namespaces/" + namespace + "/pods",
                         token.get());
             } catch (IOException e) {
                 LOGGER.warn("Pod metrics unavailable for {}: {}", clusterName, e.getMessage());
