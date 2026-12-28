@@ -6,11 +6,14 @@ public class OrderProgress {
     public String orderId;
     /** RECEIVED, TRANSPORT, PRODUCTION, SHIPPING, DONE, CANCELLED */
     public String stage;
+    /** 完了またはキャンセルになった時刻 (ISO-8601)。進行中は null。 */
+    public String finishedAt;
 
     public OrderProgress() {
     }
 
-    public OrderProgress(String orderId, String stage) {
+    public OrderProgress(String orderId, String stage, String finishedAt) {
+        this.finishedAt = finishedAt;
         this.orderId = orderId;
         this.stage = stage;
     }

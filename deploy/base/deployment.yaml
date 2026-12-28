@@ -32,6 +32,8 @@ spec:
           # Pod の状態を読む接続先とトークン (quarkusdroneshop-ansible の pod-monitor-setup.sh が作る)
           envFrom:
             - secretRef: { name: homeoffice-pod-monitor, optional: true }
+            # 画面の「データを消す」の合言葉と、Job を作る権限 (data-reset-setup.sh が作る)
+            - secretRef: { name: homeoffice-data-reset, optional: true }
           env:
             - name: JAVA_OPTS_APPEND
               value: "-Dquarkus.profile=prod"

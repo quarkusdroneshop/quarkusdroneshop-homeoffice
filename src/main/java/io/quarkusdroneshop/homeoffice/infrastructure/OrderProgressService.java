@@ -1,15 +1,20 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletionStage;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
 import org.apache.avro.generic.GenericRecord;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
+import org.eclipse.microprofile.reactive.messaging.Message;
 
 import io.quarkusdroneshop.homeoffice.viewmodels.OrderProgress;
+import io.smallrye.reactive.messaging.kafka.api.IncomingKafkaRecordMetadata;
 
 /**
  * counter の注文の追跡 (dataproduct-order-tracking) と、工場の工程の進捗
@@ -26,16 +31,37 @@ public class OrderProgressService {
     private final Map<String, Integer> stages = new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
-            return size() > MAX_ORDERS;
+            if (size() <= MAX_ORDERS) {
+                return false;
+            }
+            finishedAt.remove(eldest.getKey());
+            return true;
         }
     };
 
+    /** 完了の時刻には、Kafka の記録の時刻を使う (起動し直して読み直しても変わらない)。 */
     @Incoming("order-tracking")
-    public void onTracking(GenericRecord record) {
+    public CompletionStage<Void> onTracking(Message<GenericRecord> message) {
+        GenericRecord record = message.getPayload();
         if (record != null) {
-            advance(text(record, "orderId"), trackingStage(text(record, "stage")));
+            Instant at = message.getMetadata(IncomingKafkaRecordMetadata.class)
+                    .map(IncomingKafkaRecordMetadata::getTimestamp)
+                    .orElseGet(Instant::now);
+            String orderId = text(record, "orderId");
+            String stage = trackingStage(text(record, "stage"));
+            advance(orderId, stage);
+            finish(orderId, stage, at);
+        }
+        return message.ack();
+    }
+
+    private synchronized void finish(String orderId, String stage, Instant at) {
+        if ("DONE".equals(stage) || "CANCELLED".equals(stage)) {
+            finishedAt.putIfAbsent(orderId, at);
         }
     }
+
+    private final Map<String, Instant> finishedAt = new HashMap<>();
 
     @Incoming("process-progress")
     public void onProgress(GenericRecord record) {
@@ -74,7 +100,8 @@ public class OrderProgressService {
 
     public synchronized List<OrderProgress> stages() {
         return stages.entrySet().stream()
-                .map(e -> new OrderProgress(e.getKey(), ORDER.get(e.getValue())))
+                .map(e -> new OrderProgress(e.getKey(), ORDER.get(e.getValue()),
+                        finishedAt.containsKey(e.getKey()) ? finishedAt.get(e.getKey()).toString() : null))
                 .toList();
     }
 
