@@ -48,6 +48,12 @@ spec:
               valueFrom: { configMapKeyRef: { name: droneshop-config, key: STORE_ID, optional: true } }
             - name: QUARKUS_HIBERNATE_ORM_DATABASE_GENERATION
               value: update
+            - name: CLUSTER_DOMAIN_A
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: CLUSTER_DOMAIN_A, optional: true } }
+            - name: CLUSTER_DOMAIN_B
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: CLUSTER_DOMAIN_B, optional: true } }
+            - name: CLUSTER_DOMAIN_C
+              valueFrom: { configMapKeyRef: { name: droneshop-config, key: CLUSTER_DOMAIN_C, optional: true } }
             - name: HEALTH_URL_WEB
               valueFrom: { configMapKeyRef: { name: droneshop-config, key: HEALTH_URL_WEB, optional: true } }
             - name: HEALTH_URL_COUNTER
