@@ -1,5 +1,15 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import io.smallrye.reactive.messaging.annotations.Blocking;
+import io.smallrye.reactive.messaging.kafka.Record;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.reactive.messaging.Channel;
+import org.eclipse.microprofile.reactive.messaging.Emitter;
+import org.eclipse.microprofile.reactive.messaging.Incoming;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.scheduler.Scheduled;
@@ -45,6 +55,13 @@ import java.util.Set;
 @ApplicationScoped
 public class DlqService {
 
+    @Inject
+    AnalyticsService analyticsService;
+
+    @Inject
+    @Channel("resubmit-request")
+    Emitter<Record<String, String>> resubmitRequests;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(DlqService.class);
     public static final String DLQ_TOPIC = System.getenv().getOrDefault("DLQ_TOPIC", "homeoffice-orders-dlq");
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -78,16 +95,131 @@ public class DlqService {
     /** DLQ レコード (orderId ごとの最新状態)。 */
     public static class Entry {
         public String orderId, name, item, reason, status, failedAt;
+        /** 最後に操作した時刻と、その結果 */
+        public String updatedAt, note;
         public int retries;
     }
 
-    public void publish(Entry e) {
+    public boolean publish(Entry e) {
         try {
             producer().send(new ProducerRecord<>(DLQ_TOPIC, e.orderId, MAPPER.writeValueAsString(e)));
             producer().flush();
+            return true;
         } catch (Exception ex) {
             LOGGER.error("DLQ publish failed for orderId={}", e.orderId, ex);
+            return false;
         }
+    }
+
+    /** 30 分以上未完了の注文を、DLQ に (再び) 載せるか。破棄したものは載せず、再投入した直後は待つ。 */
+    static boolean shouldQueue(Entry current, Instant threshold) {
+        if (current == null || "RESOLVED".equals(current.status)) {
+            return true;
+        }
+        return "RETRIED".equals(current.status)
+                && (current.updatedAt == null || Instant.parse(current.updatedAt).isBefore(threshold));
+    }
+
+    /** 明細がすべて納期遵守のデータ (完了の記録) にあれば、製造済み。データがなければ判断しない。 */
+    static String verdict(Set<String> lineItemIds, Set<String> completedIds) {
+        if (lineItemIds.isEmpty() || completedIds.isEmpty()) {
+            return "UNKNOWN";
+        }
+        return completedIds.containsAll(lineItemIds) ? "COMPLETED" : "INCOMPLETE";
+    }
+
+    /** 画面からの破棄。記録は残し、一覧から外す。戻り値は破棄した件数。 */
+    public int discard(List<String> orderIds) {
+        return act(orderIds, e -> {
+            e.status = "DISCARDED";
+            e.note = "画面から破棄";
+            return true;
+        });
+    }
+
+    /** 画面からの再投入。counter に依頼を送る。戻り値は依頼した件数。 */
+    public int resubmit(List<String> orderIds) {
+        return act(orderIds, e -> {
+            String payload;
+            try {
+                payload = MAPPER.writeValueAsString(
+                        Map.of("requestId", UUID.randomUUID().toString(), "orderId", e.orderId));
+                resubmitRequests.send(Record.of(e.orderId, payload)).toCompletableFuture().get(10, TimeUnit.SECONDS);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                return false;
+            } catch (Exception ex) {
+                LOGGER.warn("Resubmit request failed for orderId={}", e.orderId, ex);
+                return false;
+            }
+            e.status = "RETRIED";
+            e.retries++;
+            e.note = "再投入を依頼しました (counter の返事を待っています)";
+            return true;
+        });
+    }
+
+    private int act(List<String> orderIds, Predicate<Entry> action) {
+        if (orderIds == null || orderIds.isEmpty()) {
+            return 0;
+        }
+        Map<String, Entry> latest = readLatest();
+        int done = 0;
+        for (String orderId : orderIds) {
+            Entry e = latest.get(orderId);
+            // 対応待ちのものだけを操作する (二重の依頼を防ぐ)
+            if (e == null || !"FAILED".equals(e.status) || !action.test(e)) {
+                continue;
+            }
+            e.updatedAt = Instant.now().toString();
+            if (publish(e)) {
+                done++;
+            }
+        }
+        return done;
+    }
+
+    /** counter からの再投入の結果 (orders-resubmit-reply)。 */
+    @Incoming("resubmit-reply")
+    @Blocking
+    @Transactional
+    public void onResubmitReply(String payload) {
+        String orderId;
+        String result;
+        try {
+            JsonNode reply = MAPPER.readTree(payload);
+            orderId = reply.path("orderId").asText("");
+            result = reply.path("result").asText("");
+        } catch (Exception ex) {
+            LOGGER.warn("Resubmit reply parse failed: {}", ex.toString());
+            return;
+        }
+        Entry e = readLatest().get(orderId);
+        if (e == null || !"RETRIED".equals(e.status)) {
+            return;
+        }
+        switch (result) {
+            case "RESENT" -> e.note = "counter が製造の依頼を送り直しました";
+            case "COMPLETED" -> {
+                // counter では完成している。本社の記録を完了にして、一覧から外す
+                Order order = Order.find("orderId", orderId).firstResult();
+                if (order != null && order.orderCompletedTimestamp == null) {
+                    order.orderCompletedTimestamp = Instant.now();
+                }
+                e.status = "RESOLVED";
+                e.note = "counter では完成していました";
+            }
+            case "CANCELLED" -> {
+                e.status = "DISCARDED";
+                e.note = "counter ではキャンセル済みでした";
+            }
+            default -> {
+                e.status = "FAILED";
+                e.note = "counter に注文の記録がなく、送り直せません";
+            }
+        }
+        e.updatedAt = Instant.now().toString();
+        publish(e);
     }
 
     /** DLQ トピックを先頭から読み、orderId ごとの最新レコードを返す。 */
@@ -133,13 +265,37 @@ public class DlqService {
         return latest;
     }
 
+    @Transactional
     public List<FailedOrder> failedOrders() {
+        Set<String> completed = completedLineItemIds();
         List<FailedOrder> out = new ArrayList<>();
         readLatest().values().stream()
-            .filter(e -> "FAILED".equals(e.status))
+            .filter(e -> "FAILED".equals(e.status) || "RETRIED".equals(e.status))
             .sorted(Comparator.comparing(e -> e.failedAt == null ? "" : e.failedAt))
-            .forEach(e -> out.add(new FailedOrder(e.orderId, e.name, e.item, e.reason, e.failedAt, e.retries)));
+            .forEach(e -> {
+                FailedOrder failed =
+                        new FailedOrder(e.orderId, e.name, e.item, e.reason, e.failedAt, e.retries);
+                Order order = Order.find("orderId", e.orderId).firstResult();
+                Set<String> lineItemIds = new HashSet<>();
+                if (order != null && order.getLineItems() != null) {
+                    order.getLineItems().forEach(li -> lineItemIds.add(String.valueOf(li.id)));
+                }
+                failed.verdict = verdict(lineItemIds, completed);
+                failed.status = e.status;
+                failed.note = e.note;
+                out.add(failed);
+            });
         return out;
+    }
+
+    private Set<String> completedLineItemIds() {
+        Set<String> ids = new HashSet<>();
+        try {
+            analyticsService.getDeliveryPerformance().forEach(d -> ids.add(d.lineItemId));
+        } catch (RuntimeException ex) {
+            LOGGER.debug("Delivery performance not available: {}", ex.toString());
+        }
+        return ids;
     }
 
     /**
@@ -159,8 +315,8 @@ public class DlqService {
             for (Order o : stuck) {
                 stuckIds.add(o.getOrderId());
                 Entry cur = latest.get(o.getOrderId());
-                // 既に FAILED で登録済み、または Retry 後にまだ猶予内 (placedTimestamp が更新される) は何もしない
-                if (cur != null && "FAILED".equals(cur.status)) {
+                // 対応待ち、破棄済み、再投入した直後のものは、そのままにする
+                if (!shouldQueue(cur, threshold)) {
                     continue;
                 }
                 Entry e = new Entry();
@@ -177,12 +333,14 @@ public class DlqService {
                 e.failedAt = o.getOrderPlacedTimestamp() != null
                     ? o.getOrderPlacedTimestamp().toString() : Instant.now().toString();
                 e.retries = cur != null ? cur.retries : 0;
+                e.note = cur != null ? "再投入しましたが、完了していません" : null;
                 publish(e);
             }
 
             // DLQ 上は FAILED だが、実際には注文が完了した/存在しない → RESOLVED
             for (Entry cur : latest.values()) {
-                if (!"FAILED".equals(cur.status) || stuckIds.contains(cur.orderId)) {
+                boolean open = "FAILED".equals(cur.status) || "RETRIED".equals(cur.status);
+                if (!open || stuckIds.contains(cur.orderId)) {
                     continue;
                 }
                 cur.status = "RESOLVED";

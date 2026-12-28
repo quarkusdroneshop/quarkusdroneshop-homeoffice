@@ -741,6 +741,20 @@ public class OrdersResource {
         return dlqService.failedOrders();
     }
 
+    /** 失敗した注文の画面: 選んだ注文を DLQ から破棄する。 */
+    @Mutation
+    public io.quarkusdroneshop.homeoffice.viewmodels.RestockResult discardFailedOrders(List<String> orderIds) {
+        int done = dlqService.discard(orderIds);
+        return restockResult(done > 0, done + " 件を破棄しました");
+    }
+
+    /** 失敗した注文の画面: 選んだ注文の再投入を counter に依頼する。 */
+    @Mutation
+    public io.quarkusdroneshop.homeoffice.viewmodels.RestockResult resubmitFailedOrders(List<String> orderIds) {
+        int done = dlqService.resubmit(orderIds);
+        return restockResult(done > 0, done + " 件の再投入を依頼しました");
+    }
+
     /**
      * 全注文データをリセットする。
      * FK 制約に従い以下の順で削除:

@@ -1,5 +1,8 @@
 package io.quarkusdroneshop.homeoffice.infrastructure;
 
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import io.quarkus.scheduler.Scheduled;
 import io.quarkusdroneshop.homeoffice.domain.LineItem;
 import io.quarkusdroneshop.homeoffice.domain.Order;
 import io.smallrye.reactive.messaging.annotations.Blocking;
@@ -25,6 +28,13 @@ public class KafkaService {
     @Inject
     OrderService orderService;
 
+    /** 完了通知より後に注文が保存されるのを待つ時間 */
+    private static final long WAIT_FOR_ORDER_MS = 60_000;
+
+    private record Waiting(OrderUpMessage orderUp, long expiresAt) {}
+
+    private final Queue<Waiting> waiting = new ConcurrentLinkedQueue<>();
+
     // orders-created (dataproduct-order-events) の取り込みは OrderAssemblyAggregator に
     // 移管した。明細単位で届くイベントを orderId ごとに集約してから OrderService.process() を
     // 呼ぶ必要があるため、単純な @Incoming ハンドラでは表現できずクラスを分けている。
@@ -35,6 +45,25 @@ public class KafkaService {
      * （counter からの新規注文通知と同じ型）で受けていたため、形状が合わず全フィールドが
      * null のまま新しいゴミ注文を作成し続けていた。
      */
+    @Scheduled(every = "2s")
+    @Transactional
+    void applyWaitingOrderUps() {
+        // この回に処理する分だけ取り出す (まだ注文が無いものは onOrderUpated が戻す)
+        for (int i = waiting.size(); i > 0; i--) {
+            Waiting next = waiting.poll();
+            if (next == null) {
+                return;
+            }
+            if (Order.count("orderId", next.orderUp().orderId) > 0) {
+                onOrderUpated(next.orderUp());
+            } else if (System.currentTimeMillis() < next.expiresAt()) {
+                waiting.add(next);
+            } else {
+                LOGGER.warn("OrderUp received for unknown orderId: {}", next.orderUp().orderId);
+            }
+        }
+    }
+
     @Incoming(ORDERS_UPDATED)
     @Blocking
     @Transactional
@@ -63,7 +92,8 @@ public class KafkaService {
             // レコードでチャンネル全体がクラッシュループしないよう、ここで捕捉して読み飛ばす。
             Order order = Order.find("orderId", orderUp.orderId).firstResult();
             if (order == null) {
-                LOGGER.warn("OrderUp received for unknown orderId: {}", orderUp.orderId);
+                // 注文は、明細をまとめてから (数秒後に) 保存する。先に届いた完了通知は、保持して後で反映する
+                waiting.add(new Waiting(orderUp, System.currentTimeMillis() + WAIT_FOR_ORDER_MS));
                 return;
             }
 

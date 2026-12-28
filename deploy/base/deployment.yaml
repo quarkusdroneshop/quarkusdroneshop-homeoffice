@@ -29,6 +29,9 @@ spec:
               protocol: TCP
             - containerPort: 8443
               protocol: TCP
+          # Pod の状態を読む接続先とトークン (quarkusdroneshop-ansible の pod-monitor-setup.sh が作る)
+          envFrom:
+            - secretRef: { name: homeoffice-pod-monitor, optional: true }
           env:
             - name: JAVA_OPTS_APPEND
               value: "-Dquarkus.profile=prod"
