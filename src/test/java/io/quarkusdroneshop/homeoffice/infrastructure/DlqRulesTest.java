@@ -36,4 +36,21 @@ class DlqRulesTest {
         assertEquals("UNKNOWN", DlqService.verdict(Set.of("1"), Set.of()));
         assertEquals("UNKNOWN", DlqService.verdict(Set.of(), Set.of("1")));
     }
+
+    @org.junit.jupiter.api.Test
+    void failedAndDiscardedOrdersLeaveTheBoardUntilRetried() {
+        DlqService service = new DlqService();
+        DlqService.Entry e = new DlqService.Entry();
+        e.orderId = "o1";
+        for (String status : new String[] {"FAILED", "DISCARDED"}) {
+            e.status = status;
+            service.remember(e);
+            org.junit.jupiter.api.Assertions.assertTrue(service.isOutOfProgress("o1"), status);
+        }
+        for (String status : new String[] {"RETRIED", "RESOLVED"}) {
+            e.status = status;
+            service.remember(e);
+            org.junit.jupiter.api.Assertions.assertFalse(service.isOutOfProgress("o1"), status);
+        }
+    }
 }

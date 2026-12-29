@@ -100,10 +100,27 @@ public class DlqService {
         public int retries;
     }
 
+    /** 失敗扱い (対応待ち) か破棄した注文。注文ボードの「進行中」には出さない。 */
+    private final Set<String> outOfProgress = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public boolean isOutOfProgress(String orderId) {
+        return outOfProgress.contains(orderId);
+    }
+
+    /** DLQ の記録の状態を覚える。再投入した (RETRIED) ものと、解決したものは、進行中に戻す。 */
+    void remember(Entry e) {
+        if ("FAILED".equals(e.status) || "DISCARDED".equals(e.status)) {
+            outOfProgress.add(e.orderId);
+        } else {
+            outOfProgress.remove(e.orderId);
+        }
+    }
+
     public boolean publish(Entry e) {
         try {
             producer().send(new ProducerRecord<>(DLQ_TOPIC, e.orderId, MAPPER.writeValueAsString(e)));
             producer().flush();
+            remember(e);
             return true;
         } catch (Exception ex) {
             LOGGER.error("DLQ publish failed for orderId={}", e.orderId, ex);
@@ -306,6 +323,8 @@ public class DlqService {
     void sync() {
         try {
             Map<String, Entry> latest = readLatest();
+            // 再起動の直後も、前の記録を反映する
+            latest.values().forEach(this::remember);
             Instant threshold = Instant.now().minus(30, ChronoUnit.MINUTES);
 
             List<Order> stuck = Order.find(

@@ -690,6 +690,11 @@ public class OrdersResource {
 
         List<io.quarkusdroneshop.homeoffice.viewmodels.LiveOrder> result = new ArrayList<>();
         for (Order o : orders) {
+            // 注文ボード (時間の指定なし) では、失敗扱いと破棄した未完了の注文を出さない。推移の集計には含める
+            if (hours == null && o.getOrderCompletedTimestamp() == null && dlqService.isOutOfProgress(o.getOrderId())) {
+                continue;
+            }
+
             // item: 最初の lineItem の item 名
             String itemName = (o.getLineItems() != null && !o.getLineItems().isEmpty())
                 ? o.getLineItems().iterator().next().getItem().name()
