@@ -40,7 +40,8 @@ public class DataResetResource {
     private static final Logger LOGGER = LoggerFactory.getLogger(DataResetResource.class);
     /** homeoffice (C) の Namespace。1 クラスタ構成では K8S_NAMESPACE_C で渡される */
     private static final String BASE = "/apis/batch/v1/namespaces/" + ConfigProvider.getConfig()
-            .getOptionalValue("K8S_NAMESPACE_C", String.class).filter(v -> !v.isBlank()).orElse("quarkusdroneshop-demo");
+            .getOptionalValue("K8S_NAMESPACE_C", String.class)
+            .filter(v -> !v.isBlank()).orElse("quarkusdroneshop-demo");
     private static final String JOBS = BASE + "/jobs";
     private static final String CRONJOB = BASE + "/cronjobs/data-reset";
     private static final long FAILURE_DELAY_MS = 2000;
